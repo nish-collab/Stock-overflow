@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>WasteWise — BBMP Bengaluru</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700;800;900&family=DM+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#07100A; --panel:#0C1810; --panel2:#0F1E13; --panel3:#111A14;
+  --border:#172B1C; --border2:#1F3D26;
+  --accent:#00E676; --accentDim:#00A854; --accentGlow:rgba(0,230,118,.12);
+  --warn:#FFB300; --warnDim:rgba(255,179,0,.1);
+  --danger:#FF3D3D; --dangerDim:rgba(255,61,61,.1);
+  --blue:#29B6F6; --blueDim:rgba(41,182,246,.1);
+  --pink:#FF80AB; --pinkDim:rgba(255,128,171,.1);
+  --wet:#29B6F6; --dry:#00E676; --haz:#FFB300; --san:#FF80AB;
+  --text:#E8F5EC; --textMid:#8EAD96; --textDim:#3D5C44;
+  --sans:'Space Grotesk',sans-serif; --mono:'DM Mono',monospace;
+  --r:14px;
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--sans);-webkit-font-smoothing:antialiased;overflow:hidden}
+button,label{font-family:var(--sans);cursor:pointer}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes slideIn{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent);animation:pulse 2s infinite;display:inline-block}
+.hot-dot{width:7px;height:7px;border-radius:50%;background:var(--danger);box-shadow:0 0 6px var(--danger);animation:pulse 1.5s infinite;display:inline-block}
+
+/* ── SHARED ── */
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.panel-pad{padding:18px 20px}
+.slabel{font-size:10px;font-weight:700;color:var(--textMid);font-family:var(--mono);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:12px}
+.badge{display:inline-flex;align-items:center;border-radius:20px;padding:3px 10px;font-size:11px;font-weight:700;border:1px solid;white-space:nowrap}
+.tag{display:inline-flex;border-radius:6px;padding:2px 8px;font-size:10px;font-weight:700;font-family:var(--mono)}
+.bar-track{height:5px;background:var(--border);border-radius:3px;overflow:hidden}
+.bar-fill{height:100%;border-radius:3px;transition:width .6s ease}
+.score-good{color:#00E676}.score-fair{color:#FFB300}.score-poor{color:#FF3D3D}
+.bg-good{background:rgba(0,230,118,.1);border-color:rgba(0,230,118,.25)}
+.bg-fair{background:rgba(255,179,0,.1);border-color:rgba(255,179,0,.25)}
+.bg-poor{background:rgba(255,61,61,.1);border-color:rgba(255,61,61,.25)}
+
+/* ════════════ LAYOUT SHELL ════════════ */
+#shell{display:flex;flex-direction:column;height:100vh}
+#global-topbar{height:54px;background:var(--panel);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 18px;gap:14px;flex-shrink:0;z-index:300;position:relative}
+.logo-wrap{display:flex;align-items:center;gap:9px}
+.logo-icon{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--accentDim),var(--accent));display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.logo-name{font-size:15px;font-weight:900;letter-spacing:-.5px}
+.logo-sub{font-size:9px;color:var(--textDim);letter-spacing:1px;text-transform:uppercase}
+.view-toggle{display:flex;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:3px;gap:3px;margin-left:auto}
+.vtbtn{padding:5px 13px;border-radius:8px;border:none;background:transparent;color:var(--textMid);font-size:12px;font-weight:600;transition:all .2s}
+.vtbtn.active{background:var(--accentGlow);color:var(--accent);border:1px solid rgba(0,230,118,.2)}
+#clock-el{font-size:12px;color:var(--textDim);font-family:var(--mono);margin-left:10px;display:none}
+
+/* ════════════ MOBILE CITIZEN VIEW ════════════ */
+#mobile-app{flex:1;display:flex;flex-direction:column;overflow:hidden}
+#mobile-content{flex:1;overflow-y:auto;padding-bottom:72px}
+.m-page{display:none;padding:16px}
+.m-page.active{display:block;animation:fadeUp .3s ease}
+#mobile-botnav{height:60px;background:var(--panel);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(4,1fr);position:absolute;bottom:0;left:0;right:0;z-index:200}
+.m-nav-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent;border:none;color:var(--textMid);padding:6px 0;transition:color .2s}
+.m-nav-btn.active{color:var(--accent)}
+.m-nav-icon{font-size:19px;line-height:1}
+.m-nav-label{font-size:10px;font-weight:700;letter-spacing:.3px}
+
+/* ════════════ DESKTOP AUTHORITY VIEW ════════════ */
+#desktop-app{flex:1;display:none;overflow:hidden}
+#desk-body{display:flex;height:100%;overflow:hidden}
+#sidebar{width:210px;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto;flex-shrink:0}
+#desk-main{flex:1;overflow-y:auto;padding:22px 24px 30px}
+.sidebar-sect{padding:18px 14px 6px;font-size:10px;font-weight:700;color:var(--textDim);font-family:var(--mono);text-transform:uppercase;letter-spacing:1.5px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;border-radius:10px;margin:2px 8px;transition:all .2s;font-size:13px;font-weight:600;color:var(--textMid);border:1px solid transparent}
+.nav-item:hover{background:var(--panel2);color:var(--text)}
+.nav-item.active{background:var(--accentGlow);color:var(--accent);border-color:rgba(0,230,118,.18)}
+.nav-icon{font-size:16px;width:20px;text-align:center}
+.sidebar-div{height:1px;background:var(--border);margin:8px 14px}
+.ward-mini{padding:8px 14px;cursor:pointer;border-radius:8px;margin:1px 8px;transition:all .15s;font-size:12px}
+.ward-mini:hover{background:var(--panel2)}
+.ward-mini.selected{background:var(--accentGlow)}
+.d-page{display:none;animation:fadeUp .35s ease}
+.d-page.active{display:block}
+
+/* ── KPI CARDS ── */
+.kpi-grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:22px}
+.kpi-card{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:18px 20px;position:relative;overflow:hidden;transition:transform .2s,border-color .2s}
+.kpi-card:hover{transform:translateY(-2px);border-color:var(--border2)}
+.kpi-bg{position:absolute;right:-6px;top:-6px;font-size:54px;opacity:.04;line-height:1;pointer-events:none}
+.kpi-icon{font-size:20px;margin-bottom:8px}
+.kpi-val{font-size:28px;font-weight:900;font-family:var(--mono);line-height:1;margin-bottom:5px}
+.kpi-lbl{font-size:11px;font-weight:600;color:var(--textMid)}
+.kpi-sub{font-size:10px;color:var(--textDim);margin-top:2px}
+
+/* ── CHARTS ── */
+.chart-row{display:grid;gap:18px;margin-bottom:22px}
+.cr3{grid-template-columns:1fr 1fr 300px}
+.cr2{grid-template-columns:2fr 1fr}
+.cr2b{grid-template-columns:1fr 1fr}
+.cr2c{grid-template-columns:1fr 320px}
+.chart-h{position:relative;height:200px}
+.chart-hm{position:relative;height:180px}
+.chart-hl{position:relative;height:240px}
+.legend-row{display:flex;gap:12px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.leg-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--textMid)}
+.leg-dot{width:9px;height:9px;border-radius:3px;flex-shrink:0}
+
+/* ── TABLES ── */
+.tbl-wrap{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{font-size:10px;font-weight:700;color:var(--textDim);font-family:var(--mono);text-transform:uppercase;letter-spacing:1px;padding:10px 16px;background:var(--panel2);border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+.tbl td{padding:13px 16px;border-bottom:1px solid var(--border);font-size:13px;vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr{cursor:pointer;transition:background .15s;border-left:3px solid transparent}
+.tbl tr:hover{background:rgba(0,230,118,.04)}
+.tbl tr.selected{background:rgba(0,230,118,.07);border-left-color:var(--accent)}
+
+/* ── FEED ── */
+.feed-grid{display:grid;grid-template-columns:2fr 1.5fr 1.5fr 100px 60px}
+.feed-head{padding:10px 18px;background:var(--panel2);border-bottom:1px solid var(--border)}
+.feed-row{padding:12px 18px;border-bottom:1px solid var(--border);transition:all .4s;border-left:3px solid transparent;font-size:13px}
+.feed-row.hi{background:rgba(0,230,118,.06);border-left-color:var(--accent)}
+.feed-row:last-child{border-bottom:none}
+
+/* ── ALERT CARDS ── */
+.alert-card{border-radius:var(--r);overflow:hidden;margin-bottom:12px}
+.alert-hdr{padding:13px 18px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,61,61,.15)}
+.alert-body{padding:14px 18px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.alert-foot{padding:10px 18px 14px;font-size:12px;color:var(--textMid);line-height:1.6;border-top:1px solid rgba(255,61,61,.1)}
+.a-stat-lbl{font-size:10px;color:var(--textDim);margin-bottom:3px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.5px}
+.a-stat-val{font-size:16px;font-weight:800;font-family:var(--mono)}
+
+/* ── SCANNER (shared mobile+desktop) ── */
+.scan-wrap{max-width:500px;margin:0 auto}
+.scan-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.scan-act-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:22px 16px;border-radius:14px;border:2px solid;cursor:pointer;transition:all .18s;text-align:center;background:none}
+.scan-act-btn:hover{transform:translateY(-2px)}
+.scan-act-btn:active{transform:scale(.97)}
+.s-icon-box{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px}
+.cam-wrap{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:4/3;margin-bottom:10px}
+#cam-vid{width:100%;height:100%;object-fit:cover;display:block}
+.cam-ov{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:13px}
+.cam-btn{width:42px;height:42px;border-radius:50%;background:rgba(0,0,0,.55);border:1.5px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;color:#fff;backdrop-filter:blur(4px)}
+.shutter{width:66px;height:66px;border-radius:50%;background:#fff;border:4px solid rgba(255,255,255,.5);cursor:pointer;box-shadow:0 0 0 3px rgba(255,255,255,.2),0 4px 20px rgba(0,0,0,.5);transition:transform .1s;display:flex;align-items:center;justify-content:center}
+.shutter:active{transform:scale(.9)}
+.shutter-in{width:50px;height:50px;border-radius:50%;background:#fff}
+.cam-corner{position:absolute;width:20px;height:20px;border-color:var(--accent);border-style:solid}
+.prog-track{height:6px;background:var(--border);border-radius:3px;overflow:hidden;width:100%}
+.prog-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--accentDim),var(--accent));transition:width .35s ease}
+.type-banner{border-radius:14px;padding:20px;text-align:center;margin-bottom:14px}
+.type-big{font-size:28px;font-weight:900;line-height:1;margin-bottom:8px;letter-spacing:-.5px}
+.bin-pill{display:inline-flex;align-items:center;gap:6px;border-radius:20px;padding:7px 16px;font-size:14px;font-weight:800}
+.res-panel{background:var(--panel);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:13px}
+.res-row{display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid var(--border)}
+.qty-grid{display:grid;grid-template-columns:1fr 1fr 1fr}
+.qty-cell{padding:13px 14px;text-align:center}
+.qty-lbl{font-size:10px;color:var(--textDim);font-family:var(--mono);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}
+.qty-val{font-size:17px;font-weight:900;font-family:var(--mono)}
+.step-btn{width:34px;height:34px;border-radius:50%;background:var(--panel2);border:1px solid var(--border);font-size:18px;font-weight:700;color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.step-btn:hover{background:var(--accentGlow);border-color:var(--accent)}
+.res-tabs{display:flex;border-bottom:1px solid var(--border)}
+.res-tab{flex:1;padding:11px;font-size:12px;font-weight:700;color:var(--textDim);background:transparent;border:none;border-bottom:2px solid transparent;cursor:pointer;transition:all .2s;font-family:var(--sans)}
+.res-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab-body{padding:16px 18px;display:none}
+.tab-body.active{display:block}
+.step-item{display:flex;gap:10px;margin-bottom:10px;align-items:flex-start}
+.step-num{width:22px;height:22px;border-radius:50%;background:rgba(0,230,118,.1);border:1px solid rgba(0,230,118,.25);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--accent);flex-shrink:0;margin-top:1px;font-family:var(--mono)}
+.demo-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.demo-btn{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:11px 8px;color:var(--text);font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;font-family:var(--sans)}
+.demo-btn:hover{border-color:var(--accent);background:var(--accentGlow)}
+#cam-canvas{display:none}
+#cam-err-box{display:none;background:var(--dangerDim);border:1px solid rgba(255,61,61,.3);border-radius:12px;padding:14px;font-size:13px;color:var(--danger);text-align:center;line-height:1.6;margin-top:10px}
+
+/* ── GUIDE (mobile) ── */
+.guide-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.guide-card{border-radius:var(--r);padding:14px;border:1px solid}
+
+/* ── MY WARD (mobile) ── */
+.ward-sel{width:100%;padding:11px 14px;background:var(--panel2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:var(--sans);font-size:14px;appearance:none;outline:none;margin-bottom:14px}
+.stat-grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat-tile{background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:14px;text-align:center}
+
+/* ── RECYCLE (mobile) ── */
+.metric-grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.metric-tile{background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:12px}
+</style>
+</head>
+<body>
+<!-- Early stubs: make all onclick-used functions available immediately,
+     before the main deferred script at bottom of body is parsed -->
+<script>
+// These will be overwritten by the real implementations below,
+// but defining them here prevents "X is not defined" if browser
+// fires a click before the main script block is fully parsed.
+['setView','setMobileTab','setDeskPage','camOpen','camClose','camFlip',
+ 'camCapture','galHandle','runDemo','changeQty','switchTab','switchTab2',
+ 'scanReset','renderMyWard','selectWard'].forEach(function(fn){
+  window[fn]=window[fn]||function(){
+    // queue call — will be replayed once real script loads
+    (window.__q=window.__q||[]).push([fn,Array.from(arguments)]);
+  };
+});
+</script>
+<div id="shell">
+
+<!-- ════ GLOBAL TOPBAR ════ -->
+<div id="global-topbar">
+  <div class="logo-wrap">
+    <div class="logo-icon">♻️</div>
+    <div>
+      <div class="logo-name">WasteWise</div>
+      <div class="logo-sub">BBMP · Bengaluru</div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:7px;margin-left:10px">
+    <div class="live-dot"></div>
+    <span style="font-size:11px;font-weight:700;color:var(--accent);font-family:var(--mono)">LIVE</span>
+  </div>
+  <span id="clock-el"></span>
+  <div class="view-toggle">
+    <button class="vtbtn active" id="vt-citizen" onclick="setView('citizen')">👤 Citizen</button>
+    <button class="vtbtn" id="vt-authority" onclick="setView('authority')">🏛️ Authority</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════
+     MOBILE CITIZEN APP
+════════════════════════════════════ -->
+<div id="mobile-app" style="position:relative;overflow:hidden">
+  <div id="mobile-content">
+
+    <!-- SCANNER PAGE -->
+    <div class="m-page active" id="mp-scanner">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+        <div style="width:40px;height:40px;border-radius:11px;background:var(--accentGlow);border:1px solid rgba(0,230,118,.2);display:flex;align-items:center;justify-content:center;font-size:18px">🔍</div>
+        <div><div style="font-size:17px;font-weight:800">AI Waste Scanner</div><div style="font-size:12px;color:var(--textMid);margin-top:2px">Claude AI identifies & classifies waste</div></div>
+      </div>
+      <div id="m-err-bar" style="display:none;background:var(--dangerDim);border:1px solid rgba(255,61,61,.3);border-radius:10px;padding:11px 14px;font-size:13px;color:var(--danger);margin-bottom:12px"></div>
+      <!-- idle -->
+      <div id="m-idle">
+      <!-- API KEY BOX -->
+      <div id="api-key-box" style="background:#0A1F10;border:1px solid rgba(0,230,118,.3);border-radius:12px;padding:14px 16px;margin-bottom:14px">
+        <div style="font-size:11px;font-weight:700;color:#00E676;font-family:var(--mono);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">🔑 Anthropic API Key (required for AI scanning)</div>
+        <input id="api-key-input" type="password" placeholder="sk-ant-api03-..." autocomplete="off" style="width:100%;background:#07100A;border:1px solid var(--border2);border-radius:8px;padding:10px 12px;color:var(--text);font-family:var(--mono);font-size:13px;outline:none"/>
+        <div style="font-size:11px;color:var(--textDim);margin-top:7px;line-height:1.5">Your key stays on your device and is never stored. Get one free at <span style="color:var(--accent)">console.anthropic.com</span></div>
+      </div>
+        <button class="scan-act-btn" onclick="camOpen()" style="width:100%;flex-direction:row;gap:14px;border-color:var(--accent);background:linear-gradient(135deg,#041A0C,#072E14);box-shadow:0 0 20px rgba(0,230,118,.15);margin-bottom:10px">
+          <div class="s-icon-box" style="background:var(--accent)">📷</div>
+          <div style="text-align:left;flex:1"><div style="font-size:17px;font-weight:900;color:var(--accent)">Take a Photo</div><div style="font-size:12px;color:var(--textMid);margin-top:2px">Open live camera viewfinder</div></div>
+          <div style="font-size:22px;color:var(--accent)">›</div>
+        </button>
+        <label class="scan-act-btn" style="width:100%;flex-direction:row;gap:14px;border-color:var(--blue);background:linear-gradient(135deg,#041420,#071E30);box-shadow:0 0 20px rgba(41,182,246,.12);margin-bottom:14px;display:flex;align-items:center;cursor:pointer">
+          <div class="s-icon-box" style="background:var(--blue)">🖼️</div>
+          <div style="text-align:left;flex:1"><div style="font-size:17px;font-weight:900;color:var(--blue)">Upload from Gallery</div><div style="font-size:12px;color:var(--textMid);margin-top:2px">Choose an existing photo</div></div>
+          <div style="font-size:22px;color:var(--blue)">›</div>
+          <input type="file" accept="image/*" onchange="galHandle(event)" style="display:none"/>
+        </label>
+        <div class="panel panel-pad" style="display:flex;gap:10px;align-items:flex-start;margin-bottom:14px">
+          <span style="font-size:18px">🤖</span>
+          <div style="font-size:12px;color:var(--textMid);line-height:1.6">Claude Vision AI identifies the <strong style="color:var(--text)">exact item</strong>, estimates weight, classifies waste type and gives BBMP Bengaluru disposal instructions</div>
+        </div>
+        <div class="panel panel-pad" style="margin-bottom:14px">
+          <div class="slabel">Try a demo scan</div>
+          <div class="demo-grid">
+            <button class="demo-btn" onclick="runDemo('pizza')">🍕 Pizza Box</button>
+            <button class="demo-btn" onclick="runDemo('battery')">🔋 AA Battery</button>
+            <button class="demo-btn" onclick="runDemo('plastic')">♻️ Plastic Bottle</button>
+            <button class="demo-btn" onclick="runDemo('food')">🥗 Food Scraps</button>
+          </div>
+        </div>
+        <div class="slabel">Recent Community Scans</div>
+        <div class="panel" id="m-recent-list"></div>
+      </div>
+      <!-- camera -->
+      <div id="m-camera" style="display:none">
+        <div class="cam-wrap">
+          <video id="cam-vid" autoplay playsinline muted></video>
+          <div class="cam-ov">
+            <div class="cam-corner" style="top:12px;left:12px;border-width:3px 0 0 3px;border-radius:3px 0 0 0"></div>
+            <div class="cam-corner" style="top:12px;right:12px;border-width:3px 3px 0 0;border-radius:0 3px 0 0"></div>
+            <div style="display:flex;justify-content:space-between">
+              <button class="cam-btn" onclick="camClose()">✕</button>
+              <button class="cam-btn" onclick="camFlip()">🔄</button>
+            </div>
+            <div style="text-align:center;font-size:11px;color:rgba(255,255,255,.6);letter-spacing:.5px">Point camera at the waste item</div>
+            <div>
+              <div class="cam-corner" style="bottom:72px;left:12px;border-width:0 0 3px 3px;border-radius:0 0 0 3px"></div>
+              <div class="cam-corner" style="bottom:72px;right:12px;border-width:0 3px 3px 0;border-radius:0 0 3px 0"></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:4px">
+                <label class="cam-btn" style="cursor:pointer">🖼️<input type="file" accept="image/*" onchange="galHandle(event)" style="display:none"/></label>
+                <button class="shutter" onclick="camCapture()"><div class="shutter-in"></div></button>
+                <div style="width:42px"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="cam-err-box"></div>
+      </div>
+      <!-- scanning -->
+      <div id="m-scanning" style="display:none">
+        <div class="panel panel-pad" style="display:flex;flex-direction:column;align-items:center;gap:14px;padding:28px 20px">
+          <img id="scan-prev" style="width:100px;height:100px;border-radius:12px;object-fit:cover;border:2px solid rgba(0,230,118,.35);display:none" alt="preview"/>
+          <div id="scan-icon-box" style="width:68px;height:68px;border-radius:20px;background:var(--accentGlow);display:flex;align-items:center;justify-content:center;font-size:30px">🧠</div>
+          <div style="width:100%;display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;justify-content:space-between;font-size:13px">
+              <span style="color:var(--textMid)">Analyzing with Claude AI…</span>
+              <span id="scan-pct" style="color:var(--accent);font-family:var(--mono)">0%</span>
+            </div>
+            <div class="prog-track"><div id="scan-bar" class="prog-fill" style="width:0%"></div></div>
+            <div id="scan-lbl" style="font-size:12px;color:var(--textDim)">🔍 Sending image…</div>
+          </div>
+        </div>
+      </div>
+      <!-- result -->
+      <div id="m-result" style="display:none">
+        <div class="type-banner" id="r-banner">
+          <div id="r-detected" style="font-size:11px;font-weight:700;font-family:var(--mono);text-transform:uppercase;letter-spacing:1px;margin-bottom:5px;opacity:.65"></div>
+          <div class="type-big" id="r-type"></div>
+          <div class="bin-pill" id="r-bin"></div>
+        </div>
+        <div class="res-panel">
+          <div class="res-row">
+            <div style="width:8px;height:8px;border-radius:50%;flex-shrink:0" id="r-dot"></div>
+            <div style="font-size:14px;font-weight:700;flex:1" id="r-item"></div>
+            <div style="font-family:var(--mono);font-size:13px;font-weight:700;color:var(--accent)" id="r-conf"></div>
+          </div>
+          <div id="r-contam" style="display:flex;align-items:center;gap:10px;padding:12px 16px"></div>
+        </div>
+        <div class="res-panel">
+          <div class="qty-grid">
+            <div class="qty-cell" style="border-right:1px solid var(--border)"><div class="qty-lbl">⚖️ Weight</div><div class="qty-val" id="q-wt" style="color:var(--accent)">—</div></div>
+            <div class="qty-cell" style="border-right:1px solid var(--border)"><div class="qty-lbl">📦 Volume</div><div class="qty-val" id="q-vol" style="color:var(--blue)">—</div></div>
+            <div class="qty-cell"><div class="qty-lbl">🔢 Count</div><div class="qty-val" id="q-cnt" style="color:var(--warn)">—</div></div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:11px 16px;border-top:1px solid var(--border)">
+            <div><div style="font-size:12px;color:var(--textMid)">How many items?</div></div>
+            <div style="display:flex;align-items:center;border:1px solid var(--border);border-radius:10px;overflow:hidden">
+              <button class="step-btn" onclick="changeQty(-1)" style="border-radius:0;border:none;width:38px;height:38px">−</button>
+              <div style="width:42px;text-align:center;font-size:16px;font-weight:900;color:var(--accent);font-family:var(--mono)" id="q-mul">1</div>
+              <button class="step-btn" onclick="changeQty(1)" style="border-radius:0;border:none;width:38px;height:38px">+</button>
+            </div>
+          </div>
+          <div id="co2-row" style="padding:10px 16px 14px;display:flex;align-items:center;gap:8px;background:rgba(0,230,118,.05);border-top:1px solid var(--border)">
+            <span>🌱</span><div id="co2-txt" style="font-size:12px;color:var(--textMid);line-height:1.5"></div>
+          </div>
+          <div id="mat-row" style="padding:10px 16px;border-top:1px solid var(--border);display:flex;gap:7px;flex-wrap:wrap"></div>
+        </div>
+        <div class="res-panel">
+          <div class="res-tabs">
+            <button class="res-tab active" onclick="switchTab('advice',this)">💡 Advice</button>
+            <button class="res-tab" onclick="switchTab('steps',this)">📋 Steps</button>
+            <button class="res-tab" onclick="switchTab('details',this)">🧪 Details</button>
+          </div>
+          <div class="tab-body active" id="tab-advice"></div>
+          <div class="tab-body" id="tab-steps"></div>
+          <div class="tab-body" id="tab-details"></div>
+        </div>
+        <button onclick="scanReset()" style="width:100%;padding:13px;border-radius:var(--r);background:var(--accentGlow);border:1px solid rgba(0,230,118,.25);color:var(--accent);font-size:14px;font-weight:800;cursor:pointer;margin-top:4px;font-family:var(--sans)">↩ Scan Another Item</button>
+      </div>
+    </div>
+
+    <!-- GUIDE PAGE -->
+    <div class="m-page" id="mp-guide">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+        <div style="width:40px;height:40px;border-radius:11px;background:var(--blueDim);display:flex;align-items:center;justify-content:center;font-size:18px">📋</div>
+        <div><div style="font-size:17px;font-weight:800">Segregation Guide</div><div style="font-size:12px;color:var(--textMid);margin-top:2px">BBMP-compliant waste categories</div></div>
+      </div>
+      <div class="guide-grid">
+        <div class="guide-card" style="background:#041420;border-color:rgba(41,182,246,.2)">
+          <div style="font-size:24px;margin-bottom:6px">🥬</div>
+          <div style="font-size:13px;font-weight:800;color:var(--wet)">Wet Waste</div>
+          <div style="font-size:10px;color:var(--textMid);margin-bottom:7px">🟢 Green Bin</div>
+          <div style="font-size:11px;color:var(--text);line-height:1.7">Vegetable & fruit peels<br>Cooked food waste<br>Tea bags, coffee grounds<br>Flowers and leaves</div>
+          <div style="background:rgba(41,182,246,.07);border-left:3px solid var(--wet);border-radius:4px;padding:7px 9px;margin-top:9px;font-size:11px;color:var(--wet);line-height:1.5">💡 Drain excess liquid first</div>
+        </div>
+        <div class="guide-card" style="background:#041808;border-color:rgba(0,230,118,.2)">
+          <div style="font-size:24px;margin-bottom:6px">📦</div>
+          <div style="font-size:13px;font-weight:800;color:var(--dry)">Dry Waste</div>
+          <div style="font-size:10px;color:var(--textMid);margin-bottom:7px">🔵 Blue Bin</div>
+          <div style="font-size:11px;color:var(--text);line-height:1.7">Paper, cardboard (clean)<br>Plastic bottles, cans<br>Glass bottles<br>Clothes, shoes</div>
+          <div style="background:rgba(0,230,118,.07);border-left:3px solid var(--dry);border-radius:4px;padding:7px 9px;margin-top:9px;font-size:11px;color:var(--dry);line-height:1.5">💡 Rinse containers before disposal</div>
+        </div>
+        <div class="guide-card" style="background:#180F00;border-color:rgba(255,179,0,.2)">
+          <div style="font-size:24px;margin-bottom:6px">⚗️</div>
+          <div style="font-size:13px;font-weight:800;color:var(--haz)">Hazardous</div>
+          <div style="font-size:10px;color:var(--textMid);margin-bottom:7px">🔴 Red Bin</div>
+          <div style="font-size:11px;color:var(--text);line-height:1.7">Batteries, e-waste<br>Medicines, paints<br>Pesticides, solvents<br>CFL bulbs</div>
+          <div style="background:rgba(255,179,0,.07);border-left:3px solid var(--haz);border-radius:4px;padding:7px 9px;margin-top:9px;font-size:11px;color:var(--haz);line-height:1.5">💡 Never mix with other waste</div>
+        </div>
+        <div class="guide-card" style="background:#180410;border-color:rgba(255,128,171,.2)">
+          <div style="font-size:24px;margin-bottom:6px">🩺</div>
+          <div style="font-size:13px;font-weight:800;color:var(--san)">Sanitary</div>
+          <div style="font-size:10px;color:var(--textMid);margin-bottom:7px">🟡 Yellow Bin</div>
+          <div style="font-size:11px;color:var(--text);line-height:1.7">Sanitary pads, diapers<br>Bandages, cotton swabs<br>Tissue paper<br>Disposable masks</div>
+          <div style="background:rgba(255,128,171,.07);border-left:3px solid var(--san);border-radius:4px;padding:7px 9px;margin-top:9px;font-size:11px;color:var(--san);line-height:1.5">💡 Wrap securely before disposal</div>
+        </div>
+      </div>
+      <div style="margin-top:14px">
+        <div class="slabel">BBMP Contacts</div>
+        <div class="panel panel-pad">
+          <div style="display:flex;justify-content:space-between;padding-bottom:9px;border-bottom:1px solid var(--border);margin-bottom:9px"><span style="font-size:13px;color:var(--textMid)">SWM Helpline</span><span style="font-size:13px;font-weight:700;color:var(--accent);font-family:var(--mono)">080-22660000</span></div>
+          <div style="display:flex;justify-content:space-between;padding-bottom:9px;border-bottom:1px solid var(--border);margin-bottom:9px"><span style="font-size:13px;color:var(--textMid)">E-Waste (KSPCB)</span><span style="font-size:13px;font-weight:700;color:var(--blue);font-family:var(--mono)">1800-425-1573</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="font-size:13px;color:var(--textMid)">Missed Pickup</span><span style="font-size:13px;font-weight:700;color:var(--warn)">BBMP Sahaaya App</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MY WARD PAGE -->
+    <div class="m-page" id="mp-ward">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+        <div style="width:40px;height:40px;border-radius:11px;background:var(--warnDim);display:flex;align-items:center;justify-content:center;font-size:18px">📍</div>
+        <div><div style="font-size:17px;font-weight:800">My Ward</div><div style="font-size:12px;color:var(--textMid);margin-top:2px">Compliance score & statistics</div></div>
+      </div>
+      <select class="ward-sel" id="ward-sel" onchange="renderMyWard(this.value)">
+        <option value="">Select your ward…</option>
+      </select>
+      <div id="ward-body" style="display:none">
+        <div class="panel panel-pad" style="text-align:center;margin-bottom:14px">
+          <svg id="ring-svg" width="96" height="96" style="transform:rotate(-90deg)" viewBox="0 0 96 96">
+            <circle cx="48" cy="48" r="40" fill="none" stroke="var(--border)" stroke-width="7"/>
+            <circle id="ring-arc" cx="48" cy="48" r="40" fill="none" stroke-width="7" stroke-linecap="round" stroke-dasharray="0 251"/>
+          </svg>
+          <div id="ring-lbl" style="font-size:26px;font-weight:900;font-family:var(--mono);margin-top:-6px"></div>
+          <div id="ward-nm" style="font-size:14px;font-weight:700;margin-top:3px"></div>
+          <div id="hotspot-tag" style="display:none;margin-top:7px;align-items:center;gap:6px;justify-content:center">
+            <div class="hot-dot"></div><span style="font-size:12px;font-weight:700;color:var(--danger)">Active Hotspot</span>
+          </div>
+        </div>
+        <div class="stat-grid2" style="margin-bottom:14px">
+          <div class="stat-tile"><div style="font-size:22px;font-weight:900;font-family:var(--mono);color:var(--blue)" id="sw-scans">—</div><div style="font-size:10px;color:var(--textDim);margin-top:3px;font-family:var(--mono);text-transform:uppercase;letter-spacing:1px">Total Scans</div></div>
+          <div class="stat-tile"><div style="font-size:22px;font-weight:900;font-family:var(--mono);color:var(--wet)" id="sw-wet">—</div><div style="font-size:10px;color:var(--textDim);margin-top:3px;font-family:var(--mono);text-transform:uppercase;letter-spacing:1px">Wet Waste</div></div>
+          <div class="stat-tile"><div style="font-size:22px;font-weight:900;font-family:var(--mono);color:var(--dry)" id="sw-dry">—</div><div style="font-size:10px;color:var(--textDim);margin-top:3px;font-family:var(--mono);text-transform:uppercase;letter-spacing:1px">Dry Waste</div></div>
+          <div class="stat-tile"><div style="font-size:22px;font-weight:900;font-family:var(--mono);color:var(--haz)" id="sw-haz">—</div><div style="font-size:10px;color:var(--textDim);margin-top:3px;font-family:var(--mono);text-transform:uppercase;letter-spacing:1px">Hazardous</div></div>
+        </div>
+        <div class="slabel">Improvement Tips</div>
+        <div class="panel" id="ward-tips"></div>
+      </div>
+    </div>
+
+    <!-- RECYCLE PAGE -->
+    <div class="m-page" id="mp-recycle">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+        <div style="width:40px;height:40px;border-radius:11px;background:var(--accentGlow);display:flex;align-items:center;justify-content:center;font-size:18px">♻️</div>
+        <div><div style="font-size:17px;font-weight:800">Reduce & Recycle</div><div style="font-size:12px;color:var(--textMid);margin-top:2px">BBMP action plan for Bengaluru</div></div>
+      </div>
+      <div class="metric-grid2">
+        <div class="metric-tile"><div style="font-size:10px;color:var(--textMid);font-family:var(--mono);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">Daily Generated</div><div style="font-size:19px;font-weight:900;color:var(--danger);font-family:var(--mono)">5,500 TPD</div><div style="font-size:11px;color:var(--textDim);margin-top:2px">↑ 3% YoY</div></div>
+        <div class="metric-tile"><div style="font-size:10px;color:var(--textMid);font-family:var(--mono);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">Recycled</div><div style="font-size:19px;font-weight:900;color:var(--accent);font-family:var(--mono)">1,200 TPD</div><div style="font-size:11px;color:var(--textDim);margin-top:2px">↑ 12% YoY</div></div>
+        <div class="metric-tile"><div style="font-size:10px;color:var(--textMid);font-family:var(--mono);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">Composted</div><div style="font-size:19px;font-weight:900;color:var(--wet);font-family:var(--mono)">600 TPD</div><div style="font-size:11px;color:var(--textDim);margin-top:2px">↑ 8% YoY</div></div>
+        <div class="metric-tile"><div style="font-size:10px;color:var(--textMid);font-family:var(--mono);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">To Landfill</div><div style="font-size:19px;font-weight:900;color:var(--warn);font-family:var(--mono)">3,700 TPD</div><div style="font-size:11px;color:var(--textDim);margin-top:2px">↓ 5% target</div></div>
+      </div>
+      <div class="slabel">BBMP Infrastructure</div>
+      <div id="ini-list"></div>
+      <div style="margin-top:14px"><div class="slabel">Authorised Recyclers & Partners</div><div class="panel" id="recycler-list"></div></div>
+    </div>
+
+  </div><!-- /mobile-content -->
+  <!-- Mobile bottom nav -->
+  <div id="mobile-botnav">
+    <button class="m-nav-btn active" id="mn-scanner" onclick="setMobileTab('scanner',this)"><span class="m-nav-icon">🔍</span><span class="m-nav-label">Scanner</span></button>
+    <button class="m-nav-btn" id="mn-guide" onclick="setMobileTab('guide',this)"><span class="m-nav-icon">📋</span><span class="m-nav-label">Guide</span></button>
+    <button class="m-nav-btn" id="mn-ward" onclick="setMobileTab('ward',this)"><span class="m-nav-icon">📍</span><span class="m-nav-label">My Ward</span></button>
+    <button class="m-nav-btn" id="mn-recycle" onclick="setMobileTab('recycle',this)"><span class="m-nav-icon">♻️</span><span class="m-nav-label">Recycle</span></button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════
+     DESKTOP AUTHORITY APP
+════════════════════════════════════ -->
+<div id="desktop-app">
+  <div id="desk-body">
+    <!-- SIDEBAR -->
+    <div id="sidebar">
+      <div class="sidebar-sect">Navigation</div>
+      <div class="nav-item active" id="nav-overview" onclick="setDeskPage('overview',this)"><span class="nav-icon">📊</span>Overview</div>
+      <div class="nav-item" id="nav-wards" onclick="setDeskPage('wards',this)"><span class="nav-icon">🗺️</span>Ward Monitor</div>
+      <div class="nav-item" id="nav-analytics" onclick="setDeskPage('analytics',this)"><span class="nav-icon">📈</span>Analytics</div>
+      <div class="nav-item" id="nav-alerts" onclick="setDeskPage('alerts',this)"><span class="nav-icon">🚨</span>Alerts</div>
+      <div class="nav-item" id="nav-feed" onclick="setDeskPage('feed',this)"><span class="nav-icon">📡</span>Live Feed</div>
+      <div class="nav-item" id="nav-prediction" onclick="setDeskPage('prediction',this)"><span class="nav-icon">🔮</span>Predictions</div>
+      <div class="nav-item" id="nav-scanner" onclick="setDeskPage('scanner',this)"><span class="nav-icon">🔍</span>AI Scanner</div>
+      <div class="nav-item" id="nav-recycle2" onclick="setDeskPage('recycle2',this)"><span class="nav-icon">♻️</span>Reduce & Recycle</div>
+      <div class="sidebar-div"></div>
+      <div class="sidebar-sect">Wards</div>
+      <div id="ward-list"></div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div id="desk-main">
+
+      <!-- OVERVIEW -->
+      <div class="d-page active" id="dp-overview">
+        <div class="kpi-grid5">
+          <div class="kpi-card"><div class="kpi-bg">🔍</div><div class="kpi-icon">🔍</div><div class="kpi-val" style="color:var(--blue)">29.2K</div><div class="kpi-lbl">Total Scans</div><div class="kpi-sub">This week · All wards</div></div>
+          <div class="kpi-card"><div class="kpi-bg">⭐</div><div class="kpi-icon">⭐</div><div class="kpi-val score-fair">76%</div><div class="kpi-lbl">City Avg Score</div><div class="kpi-sub">Compliance rate</div></div>
+          <div class="kpi-card"><div class="kpi-bg">🔴</div><div class="kpi-icon">🔴</div><div class="kpi-val score-poor">4</div><div class="kpi-lbl">Active Hotspots</div><div class="kpi-sub">Wards flagged</div></div>
+          <div class="kpi-card"><div class="kpi-bg">⚖️</div><div class="kpi-icon">⚖️</div><div class="kpi-val" style="color:var(--warn)">5,500T</div><div class="kpi-lbl">Daily Generated</div><div class="kpi-sub">Tonnes per day</div></div>
+          <div class="kpi-card"><div class="kpi-bg">♻️</div><div class="kpi-icon">♻️</div><div class="kpi-val score-good">1,240T</div><div class="kpi-lbl">Recycled Today</div><div class="kpi-sub">↑ 8% vs yesterday</div></div>
+        </div>
+        <div class="chart-row cr3">
+          <div class="panel panel-pad"><div class="slabel">📈 Today's Scan Volume by Hour</div><div class="chart-h"><canvas id="hourlyChart"></canvas></div></div>
+          <div class="panel panel-pad"><div class="slabel">📊 7-Day Waste Breakdown</div><div class="chart-h"><canvas id="weeklyBar"></canvas></div>
+            <div class="legend-row"><div class="leg-item"><div class="leg-dot" style="background:var(--wet)"></div>Wet</div><div class="leg-item"><div class="leg-dot" style="background:var(--dry)"></div>Dry</div><div class="leg-item"><div class="leg-dot" style="background:var(--haz)"></div>Hazardous</div><div class="leg-item"><div class="leg-dot" style="background:var(--san)"></div>Sanitary</div></div>
+          </div>
+          <div class="panel panel-pad"><div class="slabel">🥧 City Composition</div>
+            <div style="height:150px"><canvas id="pieChart"></canvas></div>
+            <div style="margin-top:10px;display:flex;flex-direction:column;gap:7px">
+              <div style="display:flex;justify-content:space-between;align-items:center"><div class="leg-item"><div class="leg-dot" style="background:var(--wet)"></div>Wet</div><div style="display:flex;align-items:center;gap:7px"><div class="bar-track" style="width:55px"><div class="bar-fill" style="width:100%;background:var(--wet)"></div></div><span style="font-size:11px;font-weight:700;color:var(--wet);font-family:var(--mono)">50%</span></div></div>
+              <div style="display:flex;justify-content:space-between;align-items:center"><div class="leg-item"><div class="leg-dot" style="background:var(--dry)"></div>Dry</div><div style="display:flex;align-items:center;gap:7px"><div class="bar-track" style="width:55px"><div class="bar-fill" style="width:66%;background:var(--dry)"></div></div><span style="font-size:11px;font-weight:700;color:var(--dry);font-family:var(--mono)">33%</span></div></div>
+              <div style="display:flex;justify-content:space-between;align-items:center"><div class="leg-item"><div class="leg-dot" style="background:var(--haz)"></div>Haz</div><div style="display:flex;align-items:center;gap:7px"><div class="bar-track" style="width:55px"><div class="bar-fill" style="width:22%;background:var(--haz)"></div></div><span style="font-size:11px;font-weight:700;color:var(--haz);font-family:var(--mono)">11%</span></div></div>
+              <div style="display:flex;justify-content:space-between;align-items:center"><div class="leg-item"><div class="leg-dot" style="background:var(--san)"></div>San</div><div style="display:flex;align-items:center;gap:7px"><div class="bar-track" style="width:55px"><div class="bar-fill" style="width:12%;background:var(--san)"></div></div><span style="font-size:11px;font-weight:700;color:var(--san);font-family:var(--mono)">6%</span></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="chart-row cr2">
+          <div class="panel panel-pad"><div class="slabel">🗺️ Ward Compliance Scores (Ranked)</div><div class="chart-hl"><canvas id="wardBar"></canvas></div></div>
+          <div class="panel panel-pad"><div class="slabel">📉 8-Week City Compliance Trend</div><div class="chart-hl"><canvas id="trendLine"></canvas></div></div>
+        </div>
+        <div class="panel panel-pad"><div class="slabel">🔴 Active Hotspot Wards</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px" id="hotspot-grid"></div></div>
+      </div>
+
+      <!-- WARD MONITOR -->
+      <div class="d-page" id="dp-wards">
+        <div style="display:grid;grid-template-columns:1fr 340px;gap:20px;align-items:start">
+          <div>
+            <div class="slabel" style="margin-bottom:14px">🗺️ All Wards — Click to Inspect</div>
+            <div class="panel tbl-wrap">
+              <table class="tbl">
+                <thead><tr><th>Ward</th><th>Score</th><th>Scans</th><th>Wet%</th><th>Dry%</th><th>Haz%</th><th>Trend</th><th>Status</th></tr></thead>
+                <tbody id="ward-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <div id="ward-drilldown-placeholder" class="panel panel-pad" style="text-align:center;padding:40px 20px"><div style="font-size:36px;margin-bottom:12px">👈</div><div style="font-size:14px;font-weight:600;color:var(--textMid)">Select a ward</div><div style="font-size:12px;color:var(--textDim);margin-top:6px">Click any row for full drilldown</div></div>
+            <div id="ward-drilldown" style="display:none" class="panel panel-pad slide-in"><div id="drilldown-card"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ANALYTICS -->
+      <div class="d-page" id="dp-analytics">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px">
+          <div class="panel panel-pad" style="border-color:rgba(0,230,118,.3);background:rgba(0,230,118,.05)"><div style="font-size:48px;font-weight:900;color:var(--accent);font-family:var(--mono);line-height:1">3</div><div style="font-size:14px;font-weight:600;color:var(--textMid);margin-top:6px">Excellent Wards</div><div style="font-size:11px;color:var(--textDim);margin-top:2px">Score ≥ 85%</div></div>
+          <div class="panel panel-pad" style="border-color:rgba(255,179,0,.3);background:rgba(255,179,0,.05)"><div style="font-size:48px;font-weight:900;color:var(--warn);font-family:var(--mono);line-height:1">3</div><div style="font-size:14px;font-weight:600;color:var(--textMid);margin-top:6px">Fair Wards</div><div style="font-size:11px;color:var(--textDim);margin-top:2px">Score 70–84%</div></div>
+          <div class="panel panel-pad" style="border-color:rgba(255,61,61,.3);background:rgba(255,61,61,.05)"><div style="font-size:48px;font-weight:900;color:var(--danger);font-family:var(--mono);line-height:1">4</div><div style="font-size:14px;font-weight:600;color:var(--textMid);margin-top:6px">Poor Wards</div><div style="font-size:11px;color:var(--textDim);margin-top:2px">Score &lt; 70%</div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:22px">
+          <div class="panel panel-pad"><div class="slabel" style="color:var(--accent)">🏆 Top 5 Performing Wards</div><div id="top5-list"></div></div>
+          <div class="panel panel-pad"><div class="slabel" style="color:var(--danger)">⚠️ Bottom 5 Wards</div><div id="bot5-list"></div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">
+          <div class="panel panel-pad"><div class="slabel">🧪 Contamination Rate by Ward</div><div style="height:200px"><canvas id="contamChart"></canvas></div></div>
+          <div class="panel panel-pad"><div class="slabel">📦 Scan Volume by Ward</div><div style="height:200px"><canvas id="scanVolChart"></canvas></div></div>
+        </div>
+      </div>
+
+      <!-- ALERTS -->
+      <div class="d-page" id="dp-alerts">
+        <div style="display:grid;grid-template-columns:1fr 320px;gap:20px;align-items:start">
+          <div>
+            <div class="slabel" style="color:var(--danger);margin-bottom:14px">🔴 Critical Hotspot Alerts — 4 Active</div>
+            <div id="alert-cards"></div>
+            <div class="slabel" style="color:var(--warn);margin-top:20px;margin-bottom:12px">🟡 Warning Wards (Score 65–80%)</div>
+            <div id="warn-cards"></div>
+            <div class="slabel" style="color:var(--accent);margin-top:20px;margin-bottom:12px">✅ Performing Well (Score ≥ 85%)</div>
+            <div id="good-cards"></div>
+          </div>
+          <div>
+            <div class="panel panel-pad"><div class="slabel">📋 Recommended Actions</div><div id="action-list"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LIVE FEED -->
+      <div class="d-page" id="dp-feed">
+        <div style="display:grid;grid-template-columns:1fr 290px;gap:20px;align-items:start">
+          <div>
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px"><div class="live-dot"></div><div class="slabel" style="margin-bottom:0">📡 Live Scan Feed — Real-time</div></div>
+            <div class="panel">
+              <div class="feed-grid feed-head">
+                <div style="font-size:10px;font-weight:700;color:var(--textDim);font-family:var(--mono);text-transform:uppercase;letter-spacing:1px">Item</div>
+                <div style="font-size:10px;font-weight:700;color:var(--textDim);font-family:var(--mono);text-transform:uppercase;letter-spacing:1px">Ward</div>
+                <div style="font-size:10px;font-weight:700;color:var(--textDim);font-family:var(--mono);text-transform:uppercase;letter-spacing:1px">Category</div>
+                <div style="font-size:10px;font-weight:700;color:var(--textDim);font-family:var(--mono);text-transform:uppercase;letter-spacing:1px">Status</div>
+                <div style="font-size:10px;font-weight:700;color:var(--textDim);font-family:var(--mono);text-transform:uppercase;letter-spacing:1px">Time</div>
+              </div>
+              <div id="feed-rows"></div>
+            </div>
+          </div>
+          <div>
+            <div class="panel panel-pad" style="margin-bottom:14px"><div class="slabel">📊 Feed Summary</div><div id="feed-summary"></div></div>
+            <div class="panel panel-pad"><div class="slabel">🗂 Category Breakdown</div><div style="height:160px"><canvas id="feedPie"></canvas></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PREDICTIONS -->
+      <div class="d-page" id="dp-prediction">
+        <div class="slabel" style="margin-bottom:16px">🔮 Tomorrow's Waste Predictions — All Wards</div>
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:22px" id="pred-grid"></div>
+        <div style="display:grid;grid-template-columns:2fr 1fr;gap:18px">
+          <div class="panel panel-pad"><div class="slabel">📈 Predicted 7-Day Score Trend</div><div style="height:220px"><canvas id="predChart"></canvas></div></div>
+          <div class="panel panel-pad"><div class="slabel">🌱 CO₂ Impact Forecast</div><div id="co2-list"></div></div>
+        </div>
+      </div>
+
+      <!-- AI SCANNER (desktop) -->
+      <div class="d-page" id="dp-scanner">
+        <div class="scan-wrap">
+          <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px">
+            <div style="width:48px;height:48px;border-radius:14px;background:var(--accentGlow);border:1px solid rgba(0,230,118,.2);display:flex;align-items:center;justify-content:center;font-size:22px">🔍</div>
+            <div><div style="font-size:20px;font-weight:800">AI Waste Scanner</div><div style="font-size:13px;color:var(--textMid);margin-top:2px">Claude Vision AI for BBMP Bengaluru</div></div>
+          </div>
+          <div id="d-err-bar" style="display:none;background:var(--dangerDim);border:1px solid rgba(255,61,61,.3);border-radius:10px;padding:12px 16px;font-size:13px;color:var(--danger);margin-bottom:14px"></div>
+          <!-- idle -->
+          <div id="d-idle">
+          <!-- API KEY BOX (desktop) -->
+          <div style="background:#0A1F10;border:1px solid rgba(0,230,118,.3);border-radius:12px;padding:14px 16px;margin-bottom:14px">
+            <div style="font-size:11px;font-weight:700;color:#00E676;font-family:var(--mono);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">🔑 Anthropic API Key (required for AI scanning)</div>
+            <div style="font-size:11px;color:var(--textDim);margin-top:2px;margin-bottom:8px;line-height:1.5">Enter your key in the Citizen → Scanner tab — it is shared across both views.</div>
+            <div style="font-size:11px;color:var(--textDim);line-height:1.5">Get a free key at <span style="color:var(--accent)">console.anthropic.com</span></div>
+          </div>
+            <div class="scan-actions">
+              <button class="scan-act-btn" onclick="camOpen()" style="border-color:var(--accent);background:rgba(0,230,118,.04)">
+                <div class="s-icon-box" style="background:var(--accent)">📷</div>
+                <div style="font-size:15px;font-weight:800;color:var(--accent)">Take a Photo</div>
+                <div style="font-size:12px;color:var(--textMid)">Open live camera</div>
+              </button>
+              <label class="scan-act-btn" style="border-color:var(--blue);background:rgba(41,182,246,.04);cursor:pointer">
+                <div class="s-icon-box" style="background:var(--blue)">🖼️</div>
+                <div style="font-size:15px;font-weight:800;color:var(--blue)">Upload Photo</div>
+                <div style="font-size:12px;color:var(--textMid)">From device gallery</div>
+                <input type="file" accept="image/*" onchange="galHandle(event)" style="display:none"/>
+              </label>
+            </div>
+            <div class="panel panel-pad" style="display:flex;gap:10px;align-items:flex-start;margin-bottom:14px"><span style="font-size:18px">🤖</span><div style="font-size:12px;color:var(--textMid);line-height:1.6">Claude Vision AI identifies the <strong style="color:var(--text)">exact item</strong>, estimates weight, classifies waste type and gives BBMP disposal instructions</div></div>
+            <div class="panel panel-pad" style="margin-bottom:14px"><div class="slabel">Try a demo scan</div><div class="demo-grid"><button class="demo-btn" onclick="runDemo('pizza')">🍕 Pizza Box</button><button class="demo-btn" onclick="runDemo('battery')">🔋 AA Battery</button><button class="demo-btn" onclick="runDemo('plastic')">♻️ Plastic Bottle</button><button class="demo-btn" onclick="runDemo('food')">🥗 Food Scraps</button></div></div>
+            <div class="panel" style="overflow:hidden"><div class="panel-pad" style="border-bottom:1px solid var(--border)"><div class="slabel" style="margin-bottom:0">Recent Community Scans</div></div><div id="d-recent-list"></div></div>
+          </div>
+          <!-- camera (shared, same #cam-vid) -->
+          <div id="d-camera" style="display:none">
+            <div class="cam-wrap">
+              <video id="cam-vid2" autoplay playsinline muted></video>
+              <div class="cam-ov">
+                <div class="cam-corner" style="top:12px;left:12px;border-width:3px 0 0 3px;border-radius:3px 0 0 0"></div>
+                <div class="cam-corner" style="top:12px;right:12px;border-width:3px 3px 0 0;border-radius:0 3px 0 0"></div>
+                <div style="display:flex;justify-content:space-between"><button class="cam-btn" onclick="camClose()">✕</button><button class="cam-btn" onclick="camFlip()">🔄</button></div>
+                <div style="text-align:center;font-size:11px;color:rgba(255,255,255,.6);letter-spacing:.5px">Point camera at the waste item</div>
+                <div>
+                  <div class="cam-corner" style="bottom:72px;left:12px;border-width:0 0 3px 3px;border-radius:0 0 0 3px"></div>
+                  <div class="cam-corner" style="bottom:72px;right:12px;border-width:0 3px 3px 0;border-radius:0 0 3px 0"></div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:4px">
+                    <label class="cam-btn" style="cursor:pointer">🖼️<input type="file" accept="image/*" onchange="galHandle(event)" style="display:none"/></label>
+                    <button class="shutter" onclick="camCapture()"><div class="shutter-in"></div></button>
+                    <div style="width:42px"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div id="cam-err-box2" style="display:none;background:var(--dangerDim);border:1px solid rgba(255,61,61,.3);border-radius:12px;padding:14px;font-size:13px;color:var(--danger);text-align:center;line-height:1.6;margin-top:10px"></div>
+          </div>
+          <!-- scanning / result reuse mobile elements but in desktop page -->
+          <div id="d-scanning" style="display:none">
+            <div class="panel panel-pad" style="display:flex;flex-direction:column;align-items:center;gap:14px;padding:28px 20px">
+              <img id="scan-prev2" style="width:110px;height:110px;border-radius:14px;object-fit:cover;border:2px solid rgba(0,230,118,.35);display:none" alt="preview"/>
+              <div id="scan-icon-box2" style="width:68px;height:68px;border-radius:20px;background:var(--accentGlow);display:flex;align-items:center;justify-content:center;font-size:30px">🧠</div>
+              <div style="width:100%;display:flex;flex-direction:column;gap:8px">
+                <div style="display:flex;justify-content:space-between;font-size:13px"><span style="color:var(--textMid)">Analyzing with Claude AI…</span><span id="scan-pct2" style="color:var(--accent);font-family:var(--mono)">0%</span></div>
+                <div class="prog-track"><div id="scan-bar2" class="prog-fill" style="width:0%"></div></div>
+                <div id="scan-lbl2" style="font-size:12px;color:var(--textDim)">🔍 Sending image…</div>
+              </div>
+            </div>
+          </div>
+          <!-- result mirrors mobile, id suffix 2 -->
+          <div id="d-result" style="display:none">
+            <div class="type-banner" id="r-banner2"><div id="r-detected2" style="font-size:11px;font-weight:700;font-family:var(--mono);text-transform:uppercase;letter-spacing:1px;margin-bottom:5px;opacity:.65"></div><div class="type-big" id="r-type2"></div><div class="bin-pill" id="r-bin2"></div></div>
+            <div class="res-panel">
+              <div class="res-row"><div style="width:8px;height:8px;border-radius:50%;flex-shrink:0" id="r-dot2"></div><div style="font-size:14px;font-weight:700;flex:1" id="r-item2"></div><div style="font-family:var(--mono);font-size:13px;font-weight:700;color:var(--accent)" id="r-conf2"></div></div>
+              <div id="r-contam2" style="display:flex;align-items:center;gap:10px;padding:12px 16px"></div>
+            </div>
+            <div class="res-panel">
+              <div class="qty-grid">
+                <div class="qty-cell" style="border-right:1px solid var(--border)"><div class="qty-lbl">⚖️ Weight</div><div class="qty-val" id="q-wt2" style="color:var(--accent)">—</div></div>
+                <div class="qty-cell" style="border-right:1px solid var(--border)"><div class="qty-lbl">📦 Volume</div><div class="qty-val" id="q-vol2" style="color:var(--blue)">—</div></div>
+                <div class="qty-cell"><div class="qty-lbl">🔢 Count</div><div class="qty-val" id="q-cnt2" style="color:var(--warn)">—</div></div>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:11px 18px;border-top:1px solid var(--border)">
+                <div style="font-size:12px;color:var(--textMid)">How many items?</div>
+                <div style="display:flex;align-items:center;gap:10px">
+                  <button class="step-btn" onclick="changeQty(-1)">−</button>
+                  <div id="q-mul2" style="font-size:20px;font-weight:900;font-family:var(--mono);color:var(--accent)">×1</div>
+                  <button class="step-btn" onclick="changeQty(1)">+</button>
+                </div>
+              </div>
+              <div id="co2-row2" style="margin:0 18px 14px;background:var(--accentGlow);border:1px solid rgba(0,230,118,.15);border-radius:10px;padding:10px 14px;font-size:12px;color:var(--textMid);text-align:center" id="co2-txt2"></div>
+              <div id="mat-row2" style="padding:10px 18px;border-top:1px solid var(--border);display:flex;gap:7px;flex-wrap:wrap"></div>
+            </div>
+            <div class="res-panel">
+              <div class="res-tabs">
+                <button class="res-tab active" onclick="switchTab2('advice',this)">💡 Advice</button>
+                <button class="res-tab" onclick="switchTab2('steps',this)">📋 Steps</button>
+                <button class="res-tab" onclick="switchTab2('details',this)">🧪 Details</button>
+              </div>
+              <div class="tab-body active" id="tab2-advice"></div>
+              <div class="tab-body" id="tab2-steps"></div>
+              <div class="tab-body" id="tab2-details"></div>
+            </div>
+            <button onclick="scanReset()" style="width:100%;padding:13px;border-radius:var(--r);background:var(--accentGlow);border:1px solid rgba(0,230,118,.25);color:var(--accent);font-size:14px;font-weight:800;cursor:pointer;margin-top:4px;font-family:var(--sans)">↩ Scan Another Item</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RECYCLE (desktop) -->
+      <div class="d-page" id="dp-recycle2">
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:22px">
+          <div style="width:48px;height:48px;border-radius:14px;background:var(--accentGlow);border:1px solid rgba(0,230,118,.2);display:flex;align-items:center;justify-content:center;font-size:22px">♻️</div>
+          <div><div style="font-size:20px;font-weight:800">Reduce & Recycle</div><div style="font-size:13px;color:var(--textMid);margin-top:2px">BBMP action plan for Bengaluru's 5,500 TPD waste challenge</div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px">
+          <div class="panel panel-pad"><div style="font-size:10px;color:var(--textMid);font-family:var(--mono);text-transform:uppercase;letter-spacing:1px;margin-bottom:5px">Daily Generated</div><div style="font-size:26px;font-weight:900;color:var(--danger);font-family:var(--mono)">5,500T</div><div style="font-size:11px;color:var(--textDim);margin-top:3px">↑ 3% YoY</div></div>
+          <div class="panel panel-pad"><div style="font-size:10px;color:var(--textMid);font-family:var(--mono);text-transform:uppercase;letter-spacing:1px;margin-bottom:5px">Recycled</div><div style="font-size:26px;font-weight:900;color:var(--accent);font-family:var(--mono)">1,200T</div><div style="font-size:11px;color:var(--textDim);margin-top:3px">↑ 12% YoY</div></div>
+          <div class="panel panel-pad"><div style="font-size:10px;color:var(--textMid);font-family:var(--mono);text-transform:uppercase;letter-spacing:1px;margin-bottom:5px">Composted Daily</div><div style="font-size:26px;font-weight:900;color:var(--wet);font-family:var(--mono)">600T</div><div style="font-size:11px;color:var(--textDim);margin-top:3px">↑ 8% YoY</div></div>
+          <div class="panel panel-pad"><div style="font-size:10px;color:var(--textMid);font-family:var(--mono);text-transform:uppercase;letter-spacing:1px;margin-bottom:5px">To Landfill (Mandur)</div><div style="font-size:26px;font-weight:900;color:var(--warn);font-family:var(--mono)">3,700T</div><div style="font-size:11px;color:var(--textDim);margin-top:3px">↓ 5% target</div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:22px">
+          <div>
+            <div class="slabel">BBMP Infrastructure</div>
+            <div id="ini-list2"></div>
+          </div>
+          <div>
+            <div class="slabel">Authorised Recyclers & Partners</div>
+            <div class="panel panel-pad" id="recycler-list2"></div>
+            <div class="panel panel-pad" style="margin-top:14px">
+              <div class="slabel">BBMP Contacts</div>
+              <div style="display:flex;justify-content:space-between;padding-bottom:9px;border-bottom:1px solid var(--border);margin-bottom:9px"><span style="font-size:13px;color:var(--textMid)">SWM Helpline</span><span style="font-size:13px;font-weight:700;color:var(--accent);font-family:var(--mono)">080-22660000</span></div>
+              <div style="display:flex;justify-content:space-between;padding-bottom:9px;border-bottom:1px solid var(--border);margin-bottom:9px"><span style="font-size:13px;color:var(--textMid)">E-Waste (KSPCB)</span><span style="font-size:13px;font-weight:700;color:var(--blue);font-family:var(--mono)">1800-425-1573</span></div>
+              <div style="display:flex;justify-content:space-between"><span style="font-size:13px;color:var(--textMid)">Bulk Waste Email</span><span style="font-size:13px;font-weight:700;color:var(--warn)"><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="492b2b24392c272e2e092e24282025672a2624">[email&#160;protected]</a></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /desk-main -->
+  </div><!-- /desk-body -->
+</div><!-- /desktop-app -->
+
+</div><!-- /shell -->
+<canvas id="cam-canvas" style="display:none"></canvas>
+
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+// ════════════════════════════════════════
+// DATA
+// ════════════════════════════════════════
+const WARDS=[
+  {name:"Indiranagar",    score:91,scans:2847,hotspot:false,wet:45,dry:38,haz:10,san:7,trend:+2},
+  {name:"Koramangala",    score:84,scans:3102,hotspot:false,wet:48,dry:35,haz:9, san:8,trend:+1},
+  {name:"HSR Layout",     score:88,scans:1876,hotspot:false,wet:42,dry:41,haz:10,san:7,trend:+3},
+  {name:"Malleswaram",    score:82,scans:1923,hotspot:false,wet:46,dry:37,haz:10,san:7,trend:-1},
+  {name:"Jayanagar",      score:79,scans:2234,hotspot:false,wet:49,dry:33,haz:11,san:7,trend:0},
+  {name:"Electronic City",score:76,scans:3891,hotspot:false,wet:50,dry:32,haz:11,san:7,trend:-2},
+  {name:"BTM Layout",     score:73,scans:2965,hotspot:true, wet:55,dry:27,haz:11,san:7,trend:-4},
+  {name:"Whitefield",     score:67,scans:4210,hotspot:true, wet:52,dry:29,haz:12,san:7,trend:-3},
+  {name:"Rajajinagar",    score:61,scans:3450,hotspot:true, wet:58,dry:24,haz:13,san:5,trend:-5},
+  {name:"Yelahanka",      score:58,scans:2671,hotspot:true, wet:60,dry:22,haz:12,san:6,trend:-6},
+];
+const TREND7=[
+  {day:"Mon",wet:48,dry:35,haz:11,san:6,scans:3800},{day:"Tue",wet:45,dry:38,haz:10,san:7,scans:4100},
+  {day:"Wed",wet:52,dry:31,haz:12,san:5,scans:3600},{day:"Thu",wet:47,dry:36,haz:11,san:6,scans:4400},
+  {day:"Fri",wet:50,dry:33,haz:10,san:7,scans:4900},{day:"Sat",wet:55,dry:29,haz:9,san:7,scans:5200},
+  {day:"Sun",wet:43,dry:40,haz:11,san:6,scans:3900},
+];
+const HOURLY=[
+  {h:"5am",v:80},{h:"6am",v:190},{h:"7am",v:420},{h:"8am",v:680},{h:"9am",v:590},
+  {h:"10am",v:510},{h:"11am",v:460},{h:"12pm",v:390},{h:"1pm",v:330},{h:"2pm",v:370},
+  {h:"3pm",v:440},{h:"4pm",v:520},{h:"5pm",v:690},{h:"6pm",v:820},{h:"7pm",v:760},
+  {h:"8pm",v:540},{h:"9pm",v:310},{h:"10pm",v:180},
+];
+const WEEKLY8=[72,74,71,75,76,74,77,76];
+const FEED=[
+  {item:"500ml Bisleri Bottle",  cat:"Dry Waste",      ward:"Indiranagar",     ok:true},
+  {item:"Vegetable Peels",       cat:"Wet Waste",       ward:"Koramangala",     ok:true},
+  {item:"Pizza Box (greasy)",    cat:"Dry Waste",       ward:"BTM Layout",      ok:false},
+  {item:"AA Battery",            cat:"Hazardous Waste", ward:"Whitefield",      ok:true},
+  {item:"Mixed Food Scraps",     cat:"Wet Waste",       ward:"HSR Layout",      ok:true},
+  {item:"Soiled Cardboard",      cat:"Dry Waste",       ward:"Yelahanka",       ok:false},
+  {item:"Sanitary Pad",          cat:"Sanitary Waste",  ward:"Jayanagar",       ok:true},
+  {item:"Plastic Carry Bag",     cat:"Dry Waste",       ward:"Rajajinagar",     ok:false},
+  {item:"Tetra Pack",            cat:"Dry Waste",       ward:"Malleswaram",     ok:true},
+  {item:"Medicine Strips",       cat:"Hazardous Waste", ward:"Electronic City", ok:true},
+];
+const ACTIONS=[
+  {ward:"Rajajinagar",    action:"Deploy BBMP awareness squad immediately",priority:"Critical"},
+  {ward:"Yelahanka",      action:"Schedule dry waste collection audit",     priority:"Critical"},
+  {ward:"BTM Layout",     action:"DWCC capacity expansion review",          priority:"High"},
+  {ward:"Whitefield",     action:"IT corridor e-waste drive Q1",           priority:"High"},
+  {ward:"Jayanagar",      action:"Follow-up on composting unit install",    priority:"Medium"},
+  {ward:"Electronic City",action:"Increase pickup frequency Fri & Sat",    priority:"Medium"},
+];
+const DEMOS={
+  pizza:  {item:"Pizza Box (Greasy)",category:"Dry Waste",contaminated:true,confidence:97,weight_kg:.5,weight_label:"500g",volume:"N/A",pieces:1,material:"Cardboard",brand_or_type:"Pizza Box",contamination_reason:"Grease prevents cardboard recycling",advice:"Greasy pizza boxes cannot go in dry waste. Tear off any clean portions for the Blue bin, and place the oily base in the Green Wet Waste bin. BBMP does not accept grease-contaminated cardboard for recycling.",instructions:["Tear off clean non-greasy sections","Place clean parts in Blue Dry Waste bin","Discard oily sections in Green Wet Waste bin","Do not put the full box in dry waste"]},
+  battery:{item:"Used AA Alkaline Battery",category:"Hazardous Waste",contaminated:false,confidence:99,weight_kg:.025,weight_label:"25g",volume:"N/A",pieces:1,material:"Alkaline",brand_or_type:"AA Battery",contamination_reason:null,advice:"Batteries contain toxic heavy metals. Never dispose in regular bins. BBMP has designated hazardous waste drop-off points — check bbmp.gov.in for locations near you.",instructions:["Never put in regular bins","Store in a sealed dry container","Locate nearest BBMP hazardous drop-off","Check bbmp.gov.in for drop locations"]},
+  plastic:{item:"500ml PET Plastic Bottle",category:"Dry Waste",contaminated:false,confidence:96,weight_kg:.025,weight_label:"25g",volume:"500ml",pieces:1,material:"PET Plastic",brand_or_type:"Water Bottle",contamination_reason:null,advice:"Clean PET plastic is fully recyclable. Rinse it out, remove the cap separately (different plastic grade), crush to save space and place in the Blue Dry Waste bin for BBMP collection.",instructions:["Rinse bottle to remove residue","Remove and separate the cap","Crush bottle flat to save bin space","Place in Blue Dry Waste bin"]},
+  food:   {item:"Mixed Food Scraps",category:"Wet Waste",contaminated:false,confidence:99,weight_kg:.4,weight_label:"400g",volume:"~1L",pieces:null,material:"Organic",brand_or_type:null,contamination_reason:null,advice:"Organic food waste is ideal for composting. Drain excess liquid, do not wrap in plastic, and place directly in the Green Wet Waste bin. BBMP collects daily and routes to composting facilities.",instructions:["Drain all excess liquid first","Do NOT wrap in plastic bags","Place directly in Green Wet Waste bin","BBMP collects daily for city compost plants"]},
+};
+const TYPE_MAP={
+  "Wet Waste":      {color:"#29B6F6",bg:"#041420",bin:"🟢 GREEN BIN", binBg:"rgba(76,175,80,.12)", binBorder:"#4CAF5040"},
+  "Dry Waste":      {color:"#00E676",bg:"#041808",bin:"🔵 BLUE BIN",  binBg:"rgba(33,150,243,.12)",binBorder:"#2196F340"},
+  "Hazardous Waste":{color:"#FFB300",bg:"#180F00",bin:"🔴 RED BIN",   binBg:"rgba(244,67,54,.12)", binBorder:"#F4433640"},
+  "Sanitary Waste": {color:"#FF80AB",bg:"#180410",bin:"🟡 YELLOW BIN",binBg:"rgba(255,193,7,.12)", binBorder:"#FFC10740"},
+};
+const RECENT_SCANS=[
+  {item:"Bisleri Bottle",cat:"Dry Waste",     ward:"Indiranagar",    ok:true, ago:"2m ago"},
+  {item:"Vegetable Peels",cat:"Wet Waste",    ward:"Koramangala",    ok:true, ago:"5m ago"},
+  {item:"Pizza Box",cat:"Dry Waste",          ward:"BTM Layout",     ok:false,ago:"9m ago"},
+  {item:"Used Battery",cat:"Hazardous Waste", ward:"Whitefield",     ok:true, ago:"14m ago"},
+  {item:"Cardboard Box",cat:"Dry Waste",      ward:"HSR Layout",     ok:true, ago:"18m ago"},
+];
+const INI=[
+  {name:"Dry Waste Collection Centres",count:"186 active",icon:"🏭",color:"#00E676",desc:"Ward-level aggregation hubs sorting paper, plastic, metal, glass"},
+  {name:"Decentralised Composting",     count:"1,200+",  icon:"🌿",color:"#29B6F6",desc:"On-site composting for apartments, markets, bulk generators"},
+  {name:"Biogas Plants",                count:"8 plants",icon:"⚡",color:"#FFB300",desc:"Kalasipalya, KR Market and 6 other vegetable markets"},
+  {name:"Hasiru Dala Integration",      count:"15,000",  icon:"👥",color:"#29B6F6",desc:"Informal waste pickers integrated into formal supply chains"},
+  {name:"E-Waste Drives",               count:"Quarterly",icon:"📱",color:"#FFB300",desc:"BBMP × KSPCB joint drives across all assembly constituencies"},
+  {name:"BBMP Solid Waste Portal",      count:"Online",  icon:"💻",color:"#00E676",desc:"Register bulk generators, schedule pickup, track compliance"},
+];
+const RECYCLERS=["E-Parisaraa (KSPCB authorised)","Attero Recycling","Ramky Enviro Engineers","Apollo Pharmacy take-back","Saahas Zero Waste","Antony Waste Handling","Hasiru Dala Innovations"];
+
+// ════════════════════════════════════════
+// HELPERS
+// ════════════════════════════════════════
+const scol=s=>s>=85?"#00E676":s>=70?"#FFB300":"#FF3D3D";
+const slbl=s=>s>=85?"✓ Excellent":s>=70?"▲ Fair":"✕ Poor";
+const sclss=s=>s>=85?"bg-good":s>=70?"bg-fair":"bg-poor";
+const catColor=c=>c.includes('Wet')?'var(--wet)':c.includes('Dry')?'var(--dry)':c.includes('Haz')?'var(--haz)':'var(--san)';
+
+// ════════════════════════════════════════
+// VIEW SWITCHING
+// ════════════════════════════════════════
+function setView(v){
+  document.getElementById('vt-citizen').classList.toggle('active',v==='citizen');
+  document.getElementById('vt-authority').classList.toggle('active',v==='authority');
+  document.getElementById('mobile-app').style.display=v==='citizen'?'flex':'none';
+  document.getElementById('desktop-app').style.display=v==='authority'?'block':'none';
+  document.getElementById('clock-el').style.display=v==='authority'?'inline':'none';
+  if(v==='authority')updateClock();
+}
+
+// ════════════════════════════════════════
+// MOBILE NAV
+// ════════════════════════════════════════
+function setMobileTab(tab,btn){
+  document.querySelectorAll('.m-nav-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.m-page').forEach(p=>p.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  document.getElementById('mp-'+tab).classList.add('active');
+}
+
+// ════════════════════════════════════════
+// DESKTOP NAV
+// ════════════════════════════════════════
+function setDeskPage(id,btn){
+  document.querySelectorAll('.d-page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  document.getElementById('dp-'+id).classList.add('active');
+}
+
+// ════════════════════════════════════════
+// CLOCK
+// ════════════════════════════════════════
+function updateClock(){
+  document.getElementById('clock-el').textContent=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+setInterval(updateClock,1000);
+
+// ════════════════════════════════════════
+// CAMERA
+// ════════════════════════════════════════
+let camStream=null, camFacing='environment';
+let scanCtx=null; // 'mobile' or 'desktop'
+
+function camOpen(){
+  const ma=document.getElementById('mobile-app');
+  scanCtx=(ma.style.display===''||ma.style.display==='flex'||ma.style.display==='block')?'mobile':'desktop';
+  if(scanCtx==='mobile'){setScanState('camera');}else{setDeskScanState('camera');}
+  startCam(camFacing);
+}
+async function startCam(facing){
+  const errId=scanCtx==='mobile'?'cam-err-box':'cam-err-box2';
+  const vidId=scanCtx==='mobile'?'cam-vid':'cam-vid2';
+  document.getElementById(errId).style.display='none';
+  try{
+    if(camStream)camStream.getTracks().forEach(t=>t.stop());
+    camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:720}},audio:false});
+    const vid=document.getElementById(vidId);vid.srcObject=camStream;vid.play();
+  }catch(e){
+    const eb=document.getElementById(errId);eb.style.display='block';
+    eb.textContent='⚠️ Camera access denied. Allow permission in browser settings, or use the Gallery button.';
+  }
+}
+function camFlip(){camFacing=camFacing==='environment'?'user':'environment';startCam(camFacing);}
+function camClose(){if(camStream)camStream.getTracks().forEach(t=>t.stop());camStream=null;if(scanCtx==='mobile')setScanState('idle');else setDeskScanState('idle');}
+function camCapture(){
+  const ma=document.getElementById('mobile-app');
+  scanCtx=(ma.style.display===''||ma.style.display==='flex'||ma.style.display==='block')?'mobile':'desktop';
+  const vidId=scanCtx==='mobile'?'cam-vid':'cam-vid2';
+  const vid=document.getElementById(vidId);
+  const cv=document.getElementById('cam-canvas');
+  cv.width=vid.videoWidth||640;cv.height=vid.videoHeight||480;
+  cv.getContext('2d').drawImage(vid,0,0);
+  const url=cv.toDataURL('image/jpeg',.92);
+  if(camStream)camStream.getTracks().forEach(t=>t.stop());camStream=null;
+  showPreview(url);
+  analyzeAI(url.split(',')[1],'image/jpeg');
+}
+function galHandle(e){
+  const file=e.target.files?.[0];if(!file)return;
+  if(camStream)camStream.getTracks().forEach(t=>t.stop());camStream=null;
+  const ma=document.getElementById('mobile-app');
+  scanCtx=(ma.style.display===''||ma.style.display==='flex'||ma.style.display==='block')?'mobile':'desktop';
+  const r=new FileReader();r.onload=ev=>{showPreview(ev.target.result);analyzeAI(ev.target.result.split(',')[1],file.type||'image/jpeg');};r.readAsDataURL(file);
+}
+
+// ════════════════════════════════════════
+// SCAN STATES
+// ════════════════════════════════════════
+function setScanState(s){
+  ['idle','camera','scanning','result'].forEach(st=>{
+    const el=document.getElementById('m-'+st);if(el)el.style.display=st===s?'block':'none';
+  });
+}
+function setDeskScanState(s){
+  ['idle','camera','scanning','result'].forEach(st=>{
+    const el=document.getElementById('d-'+st);if(el)el.style.display=st===s?'block':'none';
+  });
+}
+function showPreview(url){
+  if(scanCtx==='mobile'){
+    const prev=document.getElementById('scan-prev');prev.src=url;prev.style.display='block';
+    document.getElementById('scan-icon-box').style.display='none';setScanState('scanning');
+  }else{
+    const prev=document.getElementById('scan-prev2');prev.src=url;prev.style.display='block';
+    document.getElementById('scan-icon-box2').style.display='none';setDeskScanState('scanning');
+  }
+}
+function setProg(pct,lbl){
+  if(scanCtx==='mobile'){
+    document.getElementById('scan-pct').textContent=pct+'%';
+    document.getElementById('scan-bar').style.width=pct+'%';
+    document.getElementById('scan-lbl').textContent=lbl;
+  }else{
+    document.getElementById('scan-pct2').textContent=pct+'%';
+    document.getElementById('scan-bar2').style.width=pct+'%';
+    document.getElementById('scan-lbl2').textContent=lbl;
+  }
+}
+
+// ════════════════════════════════════════
+// AI ANALYSIS
+// ════════════════════════════════════════
+let scanResult=null,qtyMul=1;
+const AI_PROMPT=`You are WasteGPT, BBMP Bengaluru's AI waste classifier. Analyze the image and respond ONLY with a JSON object — no markdown, no extra text. Identify EXACTLY what waste item is shown (be specific, e.g. "500ml Bisleri PET Bottle" not just "bottle"). JSON: {"item":"<n>","category":"<Wet Waste|Dry Waste|Hazardous Waste|Sanitary Waste>","contaminated":<bool>,"confidence":<50-99>,"weight_kg":<num>,"weight_label":"<e.g. 25g>","volume":"<e.g. 500ml or N/A>","pieces":<int or null>,"material":"<e.g. PET Plastic>","brand_or_type":"<or null>","advice":"<2-3 sentence BBMP disposal advice>","instructions":["step1","step2","step3"],"contamination_reason":"<reason or null>"}`;
+
+async function analyzeAI(b64,mime){
+  scanCtx=scanCtx||'mobile';
+  if(scanCtx==='mobile')setScanState('scanning');else setDeskScanState('scanning');
+  setProg(10,'🔍 Sending image to Claude AI…');
+  try{
+    setProg(30,'🧠 Classifying waste type…');
+    const apiKey=(document.getElementById('api-key-input')||{}).value||'';
+    if(!apiKey){
+      showScanErr('Please enter your Anthropic API key in the key box above.');
+      if(scanCtx==='mobile')setScanState('idle');else setDeskScanState('idle');
+      return;
+    }
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'x-api-key':apiKey,
+        'anthropic-version':'2023-06-01',
+        'anthropic-dangerous-direct-browser-access':'true'
+      },
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        messages:[{role:'user',content:[
+          {type:'image',source:{type:'base64',media_type:mime,data:b64}},
+          {type:'text',text:AI_PROMPT}
+        ]}]
+      })
+    });
+    setProg(70,'⚠️ Checking contamination…');
+    const data=await res.json();
+    console.log('API response:',JSON.stringify(data).slice(0,500));
+    if(data.error){
+      showScanErr('API error: '+data.error.message);
+      if(scanCtx==='mobile')setScanState('idle');else setDeskScanState('idle');
+      return;
+    }
+    const txt=(data.content||[]).map(b=>b.text||'').join('');
+    if(!txt){showScanErr('No response from AI. Please try again.');if(scanCtx==='mobile')setScanState('idle');else setDeskScanState('idle');return;}
+    let parsed;
+    try{parsed=JSON.parse(txt.replace(/```json|```/g,'').trim());}
+    catch(pe){
+      // AI didn't return clean JSON — extract JSON from the text
+      const m=txt.match(/\{[\s\S]*\}/);
+      if(m)parsed=JSON.parse(m[0]);
+      else{showScanErr('Could not parse AI response. Try again.');if(scanCtx==='mobile')setScanState('idle');else setDeskScanState('idle');return;}
+    }
+    setProg(95,'✅ Generating report…');
+    await new Promise(r=>setTimeout(r,400));
+    showResult(parsed);
+  }catch(e){
+    console.error('analyzeAI error:',e);
+    showScanErr('Could not analyze image. Check your connection and try again.');
+    if(scanCtx==='mobile')setScanState('idle');else setDeskScanState('idle');
+  }
+}
+function showScanErr(msg){
+  const id=scanCtx==='mobile'?'m-err-bar':'d-err-bar';
+  const el=document.getElementById(id);if(!el)return;el.textContent='⚠️ '+msg;el.style.display='block';setTimeout(()=>el.style.display='none',5000);
+}
+function runDemo(preset){
+  const r=DEMOS[preset];if(!r)return;
+  scanCtx=document.getElementById('mobile-app').style.display==='none'?'desktop':'mobile';
+  if(scanCtx==='mobile'){document.getElementById('scan-prev').style.display='none';document.getElementById('scan-icon-box').style.display='flex';setScanState('scanning');}
+  else{document.getElementById('scan-prev2').style.display='none';document.getElementById('scan-icon-box2').style.display='flex';setDeskScanState('scanning');}
+  let p=0;
+  const iv=setInterval(()=>{p+=12;setProg(Math.min(p,95),p<35?'🧠 Classifying waste type…':p<65?'⚠️ Checking contamination…':'✅ Generating report…');if(p>=95){clearInterval(iv);showResult(r);}},80);
+}
+
+function showResult(r){
+  scanResult=r;qtyMul=1;
+  const t=TYPE_MAP[r.category]||TYPE_MAP['Dry Waste'];
+  const isMobile=scanCtx==='mobile';
+  if(isMobile)setScanState('result');else setDeskScanState('result');
+  const suf=isMobile?'':'2';
+
+  // banner
+  const ban=document.getElementById('r-banner'+suf);ban.style.background=t.bg;ban.style.border=`1px solid ${t.color}22`;
+  const det=document.getElementById('r-detected'+suf);det.textContent='Detected Item';det.style.color=t.color;
+  const typ=document.getElementById('r-type'+suf);typ.textContent=r.category;typ.style.color=t.color;
+  const bp=document.getElementById('r-bin'+suf);bp.textContent=t.bin;bp.style.background=t.binBg;bp.style.border=`1px solid ${t.binBorder}`;bp.style.color=t.color;
+  // item row
+  document.getElementById('r-item'+suf).textContent=r.item;
+  document.getElementById('r-conf'+suf).textContent=(r.confidence||90)+'%';
+  document.getElementById('r-dot'+suf).style.background=t.color;
+  // contamination
+  const cb=document.getElementById('r-contam'+suf);
+  cb.innerHTML=r.contaminated?`<span style="font-size:18px">⚠️</span><div><div style="font-size:13px;font-weight:700;color:var(--danger)">Contamination Detected</div><div style="font-size:11px;color:var(--textDim);margin-top:2px">${r.contamination_reason||'Special handling required'}</div></div>`:`<span style="font-size:18px">✅</span><div style="font-size:13px;font-weight:700;color:var(--accent)">Clean — Ready for disposal</div>`;
+  cb.style.background=r.contaminated?'var(--dangerDim)':'rgba(0,230,118,.05)';
+  // material
+  const mr=document.getElementById('mat-row'+suf);mr.innerHTML='';
+  if(r.material)mr.innerHTML+=`<div style="background:var(--panel2);border-radius:8px;padding:5px 10px;display:flex;gap:6px;align-items:center"><span>🧪</span><span style="font-size:12px;font-weight:600">${r.material}</span></div>`;
+  if(r.brand_or_type)mr.innerHTML+=`<div style="background:var(--panel2);border-radius:8px;padding:5px 10px;display:flex;gap:6px;align-items:center"><span>🏷️</span><span style="font-size:12px;color:var(--textMid)">${r.brand_or_type}</span></div>`;
+  if(!r.material&&!r.brand_or_type)mr.style.display='none';
+  // tabs
+  const pfx=isMobile?'tab-':'tab2-';
+  document.getElementById(pfx+'advice').innerHTML=`<div style="display:flex;gap:8px;margin-bottom:10px"><span>🤖</span><span style="font-size:13px;font-weight:700;color:var(--accent)">WasteGPT Guidance</span></div><p style="font-size:13px;color:var(--textMid);line-height:1.7">${r.advice||''}</p>`;
+  document.getElementById(pfx+'steps').innerHTML=(r.instructions||[]).map((s,i)=>`<div class="step-item"><div class="step-num">${i+1}</div><div style="font-size:13px;color:var(--textMid);line-height:1.5">${s}</div></div>`).join('');
+  document.getElementById(pfx+'details').innerHTML=[
+    r.material?`<div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border)"><span style="font-size:12px;color:var(--textMid)">Material</span><span style="font-size:13px;font-weight:700;font-family:var(--mono)">${r.material}</span></div>`:'',
+    r.brand_or_type?`<div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border)"><span style="font-size:12px;color:var(--textMid)">Brand/Type</span><span style="font-size:13px;font-weight:700;font-family:var(--mono)">${r.brand_or_type}</span></div>`:'',
+    `<div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border)"><span style="font-size:12px;color:var(--textMid)">Category</span><span style="font-size:13px;font-weight:700;color:${t.color};font-family:var(--mono)">${r.category}</span></div>`,
+    `<div style="display:flex;justify-content:space-between;padding:9px 0"><span style="font-size:12px;color:var(--textMid)">Confidence</span><span style="font-size:13px;font-weight:700;color:var(--accent);font-family:var(--mono)">${r.confidence||90}%</span></div>`,
+  ].join('');
+  updateQty();
+}
+
+function updateQty(){
+  if(!scanResult)return;const r=scanResult;const isMobile=scanCtx==='mobile';const suf=isMobile?'':'2';
+  const w=(r.weight_kg||.1)*qtyMul;
+  const wStr=w>=1?w.toFixed(1)+'kg':Math.round(w*1000)+'g';
+  document.getElementById('q-wt'+suf).textContent=wStr;
+  document.getElementById('q-vol'+suf).textContent=r.volume&&r.volume!=='N/A'?r.volume:'—';
+  document.getElementById('q-cnt'+suf).textContent=r.pieces?r.pieces*qtyMul:qtyMul;
+  document.getElementById('q-mul'+suf).textContent=isMobile?qtyMul:'×'+qtyMul;
+  const co2=((r.weight_kg||.1)*qtyMul*2.3).toFixed(2);
+  const co2el=document.getElementById(isMobile?'co2-txt':'co2-row2');
+  if(co2el)co2el.innerHTML=`🌱 Correctly segregating <strong style="color:var(--accent)">${wStr}</strong> saves approx. <strong style="color:var(--accent)">${co2} kg CO₂</strong> from landfill`;
+}
+function changeQty(d){qtyMul=Math.max(1,Math.min(50,qtyMul+d));updateQty();}
+
+function switchTab(id,btn){
+  const par=btn.closest('.res-panel');
+  par.querySelectorAll('.res-tab').forEach(t=>t.classList.remove('active'));
+  par.querySelectorAll('.tab-body').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');document.getElementById('tab-'+id).classList.add('active');
+}
+function switchTab2(id,btn){
+  const par=btn.closest('.res-panel');
+  par.querySelectorAll('.res-tab').forEach(t=>t.classList.remove('active'));
+  par.querySelectorAll('.tab-body').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');document.getElementById('tab2-'+id).classList.add('active');
+}
+
+function scanReset(){
+  scanResult=null;qtyMul=1;
+  ['scan-prev','scan-prev2'].forEach(id=>{const el=document.getElementById(id);if(el){el.src='';el.style.display='none';}});
+  ['scan-icon-box','scan-icon-box2'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='flex';});
+  if(scanCtx==='mobile')setScanState('idle');else setDeskScanState('idle');
+}
+
+// ════════════════════════════════════════
+// RECENT SCANS
+// ════════════════════════════════════════
+function buildRecentList(elId){
+  const el=document.getElementById(elId);if(!el)return;
+  RECENT_SCANS.forEach((s,i)=>{
+    const cc=catColor(s.cat);
+    el.innerHTML+=`<div style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:${i<RECENT_SCANS.length-1?'1px solid var(--border)':'none'}">
+      <div style="width:7px;height:7px;border-radius:50%;background:${s.ok?'var(--accent)':'var(--danger)'};flex-shrink:0"></div>
+      <div style="flex:1"><div style="font-size:13px;font-weight:600">${s.item}</div><div style="font-size:11px;color:var(--textDim);margin-top:1px">${s.ward} · ${s.ago}</div></div>
+      <span style="font-size:11px;font-weight:700;color:${cc}">${s.cat}</span>
+    </div>`;
+  });
+}
+buildRecentList('m-recent-list');
+buildRecentList('d-recent-list');
+
+// ════════════════════════════════════════
+// MY WARD
+// ════════════════════════════════════════
+const wardSelEl=document.getElementById('ward-sel');
+WARDS.forEach(w=>{wardSelEl.innerHTML+=`<option value="${w.name}">${w.name}</option>`;});
+function renderMyWard(name){
+  if(!name){document.getElementById('ward-body').style.display='none';return;}
+  const w=WARDS.find(x=>x.name===name);if(!w)return;
+  document.getElementById('ward-body').style.display='block';
+  const col=scol(w.score);const circ=2*Math.PI*40;
+  const arc=document.getElementById('ring-arc');arc.style.stroke=col;arc.setAttribute('stroke-dasharray',`${(w.score/100)*circ} ${circ}`);
+  document.getElementById('ring-lbl').textContent=w.score+'%';document.getElementById('ring-lbl').style.color=col;
+  document.getElementById('ward-nm').textContent=w.name;
+  document.getElementById('hotspot-tag').style.display=w.hotspot?'flex':'none';
+  document.getElementById('sw-scans').textContent=w.scans.toLocaleString();
+  document.getElementById('sw-wet').textContent=w.wet+'%';document.getElementById('sw-dry').textContent=w.dry+'%';document.getElementById('sw-haz').textContent=w.haz+'%';
+  const tips=[
+    "Segregate wet & dry waste before disposal every morning",
+    w.haz>11?"⚠️ High hazardous waste detected — strictly use the BBMP red bin":"Keep hazardous waste strictly separate from other streams",
+    "Rinse all dry waste items before placing in the blue bin",
+    w.score<75?"🚨 Ward score is low — community awareness drive needed":"Maintain consistent daily segregation habits for a better score"
+  ];
+  document.getElementById('ward-tips').innerHTML=tips.map((t,i)=>`<div style="display:flex;gap:10px;padding:12px 16px;border-bottom:${i<tips.length-1?'1px solid var(--border)':'none'};align-items:flex-start"><div style="width:20px;height:20px;border-radius:50%;background:var(--accentGlow);border:1px solid rgba(0,230,118,.2);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--accent);flex-shrink:0;font-family:var(--mono)">${i+1}</div><div style="font-size:13px;color:var(--textMid);line-height:1.5">${t}</div></div>`).join('');
+}
+
+// ════════════════════════════════════════
+// RECYCLE / INI
+// ════════════════════════════════════════
+function buildIniList(elId,compact){
+  const el=document.getElementById(elId);if(!el)return;
+  INI.forEach(ini=>{
+    el.innerHTML+=`<div style="background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:${compact?'12px':'14px 16px'};display:flex;gap:12px;align-items:flex-start;margin-bottom:9px">
+      <div style="width:40px;height:40px;border-radius:11px;background:${ini.color}18;border:1px solid ${ini.color}28;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">${ini.icon}</div>
+      <div style="flex:1"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:3px"><div style="font-size:13px;font-weight:700">${ini.name}</div><span style="font-size:10px;font-weight:700;color:${ini.color};font-family:var(--mono);background:${ini.color}18;padding:2px 8px;border-radius:10px">${ini.count}</span></div><div style="font-size:11px;color:var(--textMid);line-height:1.5">${ini.desc}</div></div>
+    </div>`;
+  });
+}
+function buildRecyclerList(elId){
+  const el=document.getElementById(elId);if(!el)return;
+  RECYCLERS.forEach((r,i)=>{
+    el.innerHTML+=`<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:${i<RECYCLERS.length-1?'1px solid var(--border)':'none'}"><span style="color:var(--accent)">♻️</span><span style="font-size:13px;color:var(--textMid)">${r}</span></div>`;
+  });
+}
+buildIniList('ini-list',true);buildIniList('ini-list2',false);
+buildRecyclerList('recycler-list');buildRecyclerList('recycler-list2');
+
+// ════════════════════════════════════════
+// SIDEBAR WARD LIST
+// ════════════════════════════════════════
+const wlEl=document.getElementById('ward-list');
+[...WARDS].sort((a,b)=>b.score-a.score).forEach(w=>{
+  const d=document.createElement('div');d.className='ward-mini';
+  d.id='wm-'+w.name.replace(/\s/g,'');
+  d.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between">${w.hotspot?'<span style="width:6px;height:6px;border-radius:50%;background:var(--danger);display:inline-block;margin-right:4px;box-shadow:0 0 5px var(--danger)"></span>':''}<span style="color:var(--textMid);font-weight:500;font-size:12px;flex:1">${w.name}</span><span style="font-family:var(--mono);font-size:12px;font-weight:700;color:${scol(w.score)}">${w.score}%</span></div>`;
+  d.onclick=()=>{setDeskPage('wards',document.getElementById('nav-wards'));selectWard(w.name);};
+  wlEl.appendChild(d);
+});
+
+// ════════════════════════════════════════
+// HOTSPOT GRID
+// ════════════════════════════════════════
+WARDS.filter(w=>w.hotspot).forEach(w=>{
+  document.getElementById('hotspot-grid').innerHTML+=`
+    <div style="background:var(--dangerDim);border:1px solid rgba(255,61,61,.28);border-radius:12px;padding:14px 16px">
+      <div style="display:flex;align-items:center;gap:7px;margin-bottom:8px"><div class="hot-dot"></div><span style="font-size:13px;font-weight:700">${w.name}</span></div>
+      <div style="font-size:22px;font-weight:900;color:var(--danger);font-family:var(--mono);line-height:1;margin-bottom:4px">${w.score}%</div>
+      <div style="font-size:11px;color:var(--textMid)">${w.scans.toLocaleString()} scans · Contamination: ${100-w.score}%</div>
+      <div style="margin-top:8px;font-size:11px;color:var(--danger);background:rgba(255,61,61,.07);border-radius:6px;padding:6px 8px">High contamination in Dry Waste stream</div>
+    </div>`;
+});
+
+// ════════════════════════════════════════
+// WARD TABLE + DRILLDOWN
+// ════════════════════════════════════════
+const tbody=document.getElementById('ward-table-body');
+[...WARDS].sort((a,b)=>b.score-a.score).forEach((w,i)=>{
+  const tr=document.createElement('tr');tr.id='wtr-'+w.name.replace(/\s/g,'');
+  tr.innerHTML=`<td style="font-weight:600;display:flex;align-items:center;gap:8px">${w.hotspot?`<span style="width:7px;height:7px;border-radius:50%;background:var(--danger);animation:pulse 1.5s infinite;box-shadow:0 0 5px var(--danger);display:inline-block;flex-shrink:0"></span>`:'<span style="width:7px;display:inline-block"></span>'}${w.name}</td>
+    <td style="font-size:15px;font-weight:900;color:${scol(w.score)};font-family:var(--mono)">${w.score}%</td>
+    <td style="font-family:var(--mono);color:var(--textMid)">${w.scans.toLocaleString()}</td>
+    <td style="color:var(--wet);font-family:var(--mono)">${w.wet}%</td>
+    <td style="color:var(--dry);font-family:var(--mono)">${w.dry}%</td>
+    <td style="color:var(--haz);font-family:var(--mono)">${w.haz}%</td>
+    <td style="font-family:var(--mono);font-weight:700;color:${w.trend>0?'var(--accent)':w.trend<0?'var(--danger)':'var(--textDim)'}">${w.trend>0?`↑${w.trend}%`:w.trend<0?`↓${Math.abs(w.trend)}%`:'—'}</td>
+    <td><span class="badge ${sclss(w.score)}" style="color:${scol(w.score)};font-size:11px">${slbl(w.score)}</span></td>`;
+  tr.onclick=()=>selectWard(w.name);tbody.appendChild(tr);
+});
+
+function selectWard(name){
+  document.querySelectorAll('#ward-table-body tr').forEach(r=>r.classList.remove('selected'));
+  document.querySelectorAll('.ward-mini').forEach(d=>d.classList.remove('selected'));
+  const tr=document.getElementById('wtr-'+name.replace(/\s/g,''));if(tr)tr.classList.add('selected');
+  const mi=document.getElementById('wm-'+name.replace(/\s/g,''));if(mi)mi.classList.add('selected');
+  const w=WARDS.find(x=>x.name===name);if(!w)return;
+  document.getElementById('ward-drilldown-placeholder').style.display='none';
+  document.getElementById('ward-drilldown').style.display='block';
+  const col=scol(w.score),circ=2*Math.PI*28;
+  document.getElementById('drilldown-card').innerHTML=`
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--border)">
+      <div style="position:relative;width:68px;height:68px;flex-shrink:0">
+        <svg width="68" height="68" style="transform:rotate(-90deg)" viewBox="0 0 68 68">
+          <circle cx="34" cy="34" r="28" fill="none" stroke="var(--border)" stroke-width="6"/>
+          <circle cx="34" cy="34" r="28" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(w.score/100)*circ} ${circ}"/>
+        </svg>
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:${col};font-family:var(--mono)">${w.score}%</div>
+      </div>
+      <div><div style="font-size:16px;font-weight:800">${w.name}</div><div style="font-size:12px;color:var(--textMid);margin-top:2px">${w.scans.toLocaleString()} scans</div>
+        ${w.hotspot?'<div style="font-size:11px;color:var(--danger);margin-top:4px">⚠ Active Hotspot</div>':''}
+        <span class="badge ${sclss(w.score)}" style="color:${col};margin-top:6px;display:inline-flex;font-size:11px">${slbl(w.score)}</span>
+      </div>
+    </div>
+    <div style="font-size:10px;font-weight:700;color:var(--textMid);font-family:var(--mono);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:12px">Waste Breakdown</div>
+    ${[{l:"Wet Waste",v:w.wet,c:"var(--wet)"},{l:"Dry Waste",v:w.dry,c:"var(--dry)"},{l:"Hazardous",v:w.haz,c:"var(--haz)"},{l:"Sanitary",v:w.san,c:"var(--san)"}].map(b=>`
+      <div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;margin-bottom:5px"><span style="font-size:12px;color:var(--textMid)">${b.l}</span><span style="font-size:12px;font-weight:700;color:${b.c};font-family:var(--mono)">${b.v}%</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${b.v}%;background:${b.c}"></div></div></div>`).join('')}
+    <div style="margin-top:16px;background:rgba(0,230,118,.05);border:1px solid rgba(0,230,118,.15);border-radius:10px;padding:12px">
+      <div style="font-size:10px;font-weight:700;color:var(--accent);font-family:var(--mono);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px">🔮 Tomorrow's Prediction</div>
+      ${[{l:"Wet",v:w.wet+3,c:"var(--wet)"},{l:"Dry",v:w.dry-2,c:"var(--dry)"},{l:"Haz",v:w.haz+1,c:"var(--haz)"}].map(p=>`
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:7px">
+          <div style="width:28px;font-size:11px;color:var(--textMid)">${p.l}</div>
+          <div class="bar-track" style="flex:1"><div class="bar-fill" style="width:${p.v}%;background:${p.c};opacity:.75"></div></div>
+          <div style="width:30px;text-align:right;font-size:11px;font-weight:700;color:${p.c};font-family:var(--mono)">${p.v}%</div>
+        </div>`).join('')}
+      <div style="font-size:10px;color:var(--textDim);margin-top:5px">↑ Weekend market activity expected</div>
+    </div>`;
+}
+
+// ════════════════════════════════════════
+// ANALYTICS
+// ════════════════════════════════════════
+function makeRankList(elId,wards,color){
+  const el=document.getElementById(elId);if(!el)return;
+  wards.forEach((w,i)=>{
+    el.innerHTML+=`<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:${i<wards.length-1?'1px solid var(--border)':'none'}">
+      <div style="width:22px;height:22px;border-radius:7px;background:rgba(0,0,0,.3);border:1px solid ${color}30;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;color:${color};font-family:var(--mono);flex-shrink:0">#${i+1}</div>
+      <div style="flex:1"><div style="font-size:13px;font-weight:600">${w.name}</div><div class="bar-track" style="margin-top:5px"><div class="bar-fill" style="width:${w.score}%;background:${color}"></div></div></div>
+      <div style="font-size:16px;font-weight:900;color:${color};font-family:var(--mono)">${w.score}%</div>
+    </div>`;
+  });
+}
+makeRankList('top5-list',[...WARDS].sort((a,b)=>b.score-a.score).slice(0,5),'#00E676');
+makeRankList('bot5-list',[...WARDS].sort((a,b)=>a.score-b.score).slice(0,5),'#FF3D3D');
+
+// ════════════════════════════════════════
+// ALERTS + ACTIONS
+// ════════════════════════════════════════
+WARDS.filter(w=>w.hotspot).forEach(w=>{
+  document.getElementById('alert-cards').innerHTML+=`
+    <div class="alert-card" style="background:var(--dangerDim);border:1px solid rgba(255,61,61,.3)">
+      <div class="alert-hdr" style="background:rgba(255,61,61,.05)">
+        <div style="display:flex;align-items:center;gap:10px"><div class="hot-dot"></div><span style="font-size:15px;font-weight:800">${w.name}</span></div>
+        <span style="font-size:22px;font-weight:900;color:var(--danger);font-family:var(--mono)">${w.score}%</span>
+      </div>
+      <div class="alert-body">
+        <div><div class="a-stat-lbl">Scans</div><div class="a-stat-val" style="color:var(--text)">${w.scans.toLocaleString()}</div></div>
+        <div><div class="a-stat-lbl">Wet Waste</div><div class="a-stat-val" style="color:var(--wet)">${w.wet}%</div></div>
+        <div><div class="a-stat-lbl">Contamination</div><div class="a-stat-val" style="color:var(--danger)">${100-w.score}%</div></div>
+      </div>
+      <div class="alert-foot"><span style="color:var(--danger);font-weight:700">Action: </span>Deploy BBMP awareness squad · Conduct DWCC audit · Schedule door-to-door segregation drive</div>
+    </div>`;
+});
+WARDS.filter(w=>w.score>=65&&w.score<80).forEach(w=>{
+  document.getElementById('warn-cards').innerHTML+=`<div style="background:var(--warnDim);border:1px solid rgba(255,179,0,.25);border-radius:12px;padding:14px 18px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center"><div><div style="font-size:14px;font-weight:700">${w.name}</div><div style="font-size:11px;color:var(--textMid);margin-top:3px">${w.scans.toLocaleString()} scans · Trend: <span style="color:${w.trend<0?'var(--danger)':'var(--accent)'}">${w.trend<0?`↓${Math.abs(w.trend)}%`:`↑${w.trend}%`}</span></div></div><div style="font-size:24px;font-weight:900;color:var(--warn);font-family:var(--mono)">${w.score}%</div></div>`;
+});
+WARDS.filter(w=>w.score>=85).forEach(w=>{
+  document.getElementById('good-cards').innerHTML+=`<div style="background:var(--accentGlow);border:1px solid rgba(0,230,118,.18);border-radius:12px;padding:12px 18px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center"><div style="font-size:13px;font-weight:700">${w.name}</div><div style="font-size:18px;font-weight:900;color:var(--accent);font-family:var(--mono)">${w.score}%</div></div>`;
+});
+const prioColor=p=>p==="Critical"?"#FF3D3D":p==="High"?"#FFB300":"#00A854";
+ACTIONS.forEach((a,i,arr)=>{
+  document.getElementById('action-list').innerHTML+=`<div style="padding:11px 0;border-bottom:${i<arr.length-1?'1px solid var(--border)':'none'};display:flex;gap:10px;align-items:flex-start"><div style="flex:1"><div style="font-size:12px;font-weight:600;line-height:1.4">${a.action}</div><div style="font-size:11px;color:var(--textDim);margin-top:2px">${a.ward}</div></div><span class="tag" style="background:${prioColor(a.priority)}18;border:1px solid ${prioColor(a.priority)}30;color:${prioColor(a.priority)};flex-shrink:0">${a.priority}</span></div>`;
+});
+
+// ════════════════════════════════════════
+// LIVE FEED
+// ════════════════════════════════════════
+let feedTick=0;
+function renderLiveFeed(){
+  const el=document.getElementById('feed-rows');if(!el)return;
+  el.innerHTML='';
+  FEED.forEach((f,i)=>{
+    const cc=catColor(f.cat);
+    el.innerHTML+=`<div class="feed-grid feed-row ${i===feedTick?'hi':''}">
+      <div style="font-weight:600">${f.item}</div>
+      <div style="color:var(--textMid)">${f.ward}</div>
+      <div style="color:${cc};font-size:12px">${f.cat}</div>
+      <div style="display:flex;align-items:center;gap:6px"><div style="width:6px;height:6px;border-radius:50%;background:${f.ok?'var(--accent)':'var(--danger)'}"></div><span style="font-size:12px;color:${f.ok?'var(--accent)':'var(--danger)'};font-weight:600">${f.ok?"Clean":"Contaminated"}</span></div>
+      <div style="color:var(--textDim);font-family:var(--mono);font-size:11px">${i===0?'now':i<=2?i*15+'s':(i*20)+'s'}</div>
+    </div>`;
+  });
+  feedTick=(feedTick+1)%FEED.length;
+}
+renderLiveFeed();setInterval(renderLiveFeed,2500);
+const cleanN=FEED.filter(f=>f.ok).length;const contamN=FEED.length-cleanN;
+document.getElementById('feed-summary').innerHTML=[
+  {label:"Clean scans",value:`${cleanN}/${FEED.length}`,color:"var(--accent)"},
+  {label:"Contaminated",value:`${contamN}/${FEED.length}`,color:"var(--danger)"},
+  {label:"Contamination rate",value:`${Math.round(contamN/FEED.length*100)}%`,color:"var(--warn)"},
+  {label:"Most active ward",value:"Whitefield",color:"var(--blue)"},
+  {label:"Top waste type",value:"Dry Waste",color:"var(--dry)"},
+].map((s,i,a)=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:${i<a.length-1?'1px solid var(--border)':'none'}"><span style="font-size:12px;color:var(--textMid)">${s.label}</span><span style="font-size:13px;font-weight:700;color:${s.color};font-family:var(--mono)">${s.value}</span></div>`).join('');
+
+// ════════════════════════════════════════
+// PREDICTIONS
+// ════════════════════════════════════════
+WARDS.slice(0,5).forEach(w=>{
+  const pred=Math.max(0,Math.min(100,w.score+Math.round((Math.random()-.3)*5)));
+  const col=scol(pred);
+  document.getElementById('pred-grid').innerHTML+=`
+    <div class="panel panel-pad" style="border-color:${col}30">
+      <div style="font-size:12px;font-weight:700;margin-bottom:9px">${w.name}</div>
+      <div style="font-size:26px;font-weight:900;color:${col};font-family:var(--mono);line-height:1;margin-bottom:5px">${pred}%</div>
+      <div style="font-size:10px;color:var(--textDim);margin-bottom:9px">Predicted score</div>
+      ${[{l:"Wet",v:Math.min(99,w.wet+(Math.round(Math.random()*6-2))),c:"var(--wet)"},{l:"Dry",v:Math.max(1,w.dry+(Math.round(Math.random()*4-2))),c:"var(--dry)"},{l:"Haz",v:Math.max(1,w.haz+(Math.round(Math.random()*2-1))),c:"var(--haz)"}].map(b=>`
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px">
+          <div style="width:22px;font-size:10px;color:var(--textDim)">${b.l}</div>
+          <div class="bar-track" style="flex:1"><div class="bar-fill" style="width:${b.v}%;background:${b.c}"></div></div>
+          <div style="font-size:10px;font-weight:700;color:${b.c};font-family:var(--mono);width:24px;text-align:right">${b.v}%</div>
+        </div>`).join('')}
+    </div>`;
+});
+WARDS.slice(0,6).forEach((w,i,a)=>{
+  const co2=((w.scans*0.00035*2.3)).toFixed(1);
+  document.getElementById('co2-list').innerHTML+=`<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:${i<a.length-1?'1px solid var(--border)':'none'}"><span style="font-size:12px;color:var(--textMid)">${w.name}</span><span style="font-size:13px;font-weight:700;color:var(--accent);font-family:var(--mono)">${co2}T CO₂</span></div>`;
+});
+
+// ════════════════════════════════════════
+// CHARTS
+// ════════════════════════════════════════
+Chart.defaults.color='rgba(232,245,236,.7)';Chart.defaults.font.family='DM Mono';
+const cOpts={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:"#0F1E13",borderColor:"#1F3D26",borderWidth:1,titleColor:"#8EAD96",bodyColor:"#E8F5EC",padding:10,cornerRadius:8}}};
+const gOpts={color:"rgba(23,43,28,.9)",drawBorder:false};
+const axOpts=(cb)=>({grid:gOpts,border:{display:false},ticks:{color:"#3D5C44",font:{size:10},...(cb?{callback:cb}:{})}});
+
+new Chart('hourlyChart',{type:'line',data:{labels:HOURLY.map(h=>h.h),datasets:[{data:HOURLY.map(h=>h.v),borderColor:'#00E676',borderWidth:2.5,fill:true,backgroundColor:ctx=>{const g=ctx.chart.ctx.createLinearGradient(0,0,0,200);g.addColorStop(0,'rgba(0,230,118,.3)');g.addColorStop(1,'rgba(0,230,118,0)');return g;},tension:.4,pointRadius:3,pointBackgroundColor:'#00E676',pointBorderWidth:0}]},options:{...cOpts,scales:{x:axOpts(),y:{...axOpts(),beginAtZero:true}}}});
+
+new Chart('weeklyBar',{type:'bar',data:{labels:TREND7.map(d=>d.day),datasets:[{label:'Wet',data:TREND7.map(d=>d.wet),backgroundColor:'#29B6F6',stack:'s'},{label:'Dry',data:TREND7.map(d=>d.dry),backgroundColor:'#00E676',stack:'s'},{label:'Haz',data:TREND7.map(d=>d.haz),backgroundColor:'#FFB300',stack:'s'},{label:'San',data:TREND7.map(d=>d.san),backgroundColor:'#FF80AB',stack:'s',borderRadius:{topLeft:4,topRight:4}}]},options:{...cOpts,scales:{x:{...axOpts(),stacked:true},y:{...axOpts(v=>v+'%'),stacked:true}}}});
+
+new Chart('pieChart',{type:'doughnut',data:{labels:['Wet','Dry','Hazardous','Sanitary'],datasets:[{data:[50,33,11,6],backgroundColor:['#29B6F6','#00E676','#FFB300','#FF80AB'],borderWidth:0,hoverOffset:5}]},options:{...cOpts,cutout:'65%',plugins:{...cOpts.plugins,legend:{display:false}}}});
+
+const sw=[...WARDS].sort((a,b)=>b.score-a.score);
+new Chart('wardBar',{type:'bar',data:{labels:sw.map(w=>w.name),datasets:[{data:sw.map(w=>w.score),backgroundColor:sw.map(w=>scol(w.score)),borderRadius:4,borderSkipped:'left'}]},options:{...cOpts,indexAxis:'y',scales:{x:{...axOpts(v=>v+'%'),max:100},y:{...axOpts(),ticks:{color:'#8EAD96',font:{size:11}}}}}});
+
+new Chart('trendLine',{type:'line',data:{labels:['W1','W2','W3','W4','W5','W6','W7','W8'],datasets:[{data:WEEKLY8,borderColor:'#00E676',borderWidth:2.5,fill:true,backgroundColor:ctx=>{const g=ctx.chart.ctx.createLinearGradient(0,0,0,220);g.addColorStop(0,'rgba(0,230,118,.15)');g.addColorStop(1,'rgba(0,230,118,0)');return g;},tension:.4,pointRadius:4,pointBackgroundColor:'#00E676',pointBorderWidth:0}]},options:{...cOpts,scales:{x:axOpts(),y:{...axOpts(v=>v+'%'),min:68,max:82}}}});
+
+new Chart('contamChart',{type:'bar',data:{labels:WARDS.map(w=>w.name.split(' ')[0]),datasets:[{data:WARDS.map(w=>100-w.score),backgroundColor:WARDS.map(w=>w.hotspot?'#FF3D3D':'#FFB300'),borderRadius:4}]},options:{...cOpts,scales:{x:axOpts(),y:{...axOpts(v=>v+'%')}}}});
+
+new Chart('scanVolChart',{type:'bar',data:{labels:[...WARDS].sort((a,b)=>b.scans-a.scans).map(w=>w.name.split(' ')[0]),datasets:[{data:[...WARDS].sort((a,b)=>b.scans-a.scans).map(w=>w.scans),backgroundColor:'#29B6F6',borderRadius:4}]},options:{...cOpts,scales:{x:axOpts(),y:axOpts()}}});
+
+const catCts={};FEED.forEach(f=>{catCts[f.cat]=(catCts[f.cat]||0)+1;});
+new Chart('feedPie',{type:'doughnut',data:{labels:Object.keys(catCts),datasets:[{data:Object.values(catCts),backgroundColor:Object.keys(catCts).map(c=>catColor(c).replace('var(--wet)','#29B6F6').replace('var(--dry)','#00E676').replace('var(--haz)','#FFB300').replace('var(--san)','#FF80AB')),borderWidth:0,hoverOffset:4}]},options:{...cOpts,cutout:'55%',plugins:{...cOpts.plugins,legend:{display:true,position:'bottom',labels:{color:'#8EAD96',font:{size:10},boxWidth:10,padding:8}}}}});
+
+new Chart('predChart',{type:'line',data:{labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],datasets:WARDS.slice(0,3).map((w,i)=>({label:w.name,data:Array.from({length:7},(_,j)=>Math.max(40,Math.min(100,w.score+Math.round(Math.sin(j+i)*4+(Math.random()*3-1.5))))),borderColor:scol(w.score),borderWidth:2,tension:.4,pointRadius:3,pointBorderWidth:0,fill:false}))},options:{...cOpts,plugins:{...cOpts.plugins,legend:{display:true,position:'bottom',labels:{color:'#8EAD96',font:{size:10},boxWidth:10,padding:8}}},scales:{x:axOpts(),y:{...axOpts(v=>v+'%'),min:50,max:100}}}});
+
+// ════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════
+setScanState('idle');
+setDeskScanState('idle');
+
+// Drain any queued calls that happened before script loaded
+(window.__q||[]).forEach(function(c){
+  var fn=window[c[0]];
+  if(typeof fn==='function')fn.apply(null,c[1]);
+});
+window.__q=[];
+</script>
+</body>
+</html>
